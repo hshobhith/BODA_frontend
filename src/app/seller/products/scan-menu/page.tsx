@@ -30,11 +30,10 @@ export default function ScanMenuPage() {
           Back to products
         </Link>
         <h1 className="text-2xl font-semibold tracking-tight text-foreground">
-          Menu Photo Digitizer
+          Menu Scanner
         </h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          Zomato-style menu onboarding for {store.name} — snap menu photos, review extracted items,
-          and publish your menu in one click.
+          Upload menu photos for {store.name} to extract dishes, prices, and portions.
         </p>
       </div>
 

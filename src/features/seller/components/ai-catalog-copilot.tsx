@@ -35,6 +35,7 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { useCategoryTree } from "@/features/categories/hooks";
 import type { FoodType } from "@/types/product";
@@ -47,6 +48,7 @@ import {
 import { cropImageToFile } from "../crop-image";
 import { useAiCatalogChat, useAiStatus, useBulkCreateProducts, useUploadImage } from "../hooks";
 import { flattenCategories } from "../utils";
+import { MenuScannerWizard } from "./menu-scanner-wizard";
 
 interface ChatTurn {
   id: string;
@@ -81,10 +83,13 @@ const QUICK_PROMPTS = [
 
 export function AiCatalogCopilot({
   store,
-  triggerLabel = "AI Catalog Assistant",
+  triggerLabel = "AI Assistant",
   triggerVariant = "outline",
 }: AiCatalogCopilotProps) {
   const [open, setOpen] = useState(false);
+  const [activeTab, setActiveTab] = useState<"chat" | "menu">(
+    store.storeType === "restaurant" ? "menu" : "chat"
+  );
   const [turns, setTurns] = useState<ChatTurn[]>([]);
   const [pendingFiles, setPendingFiles] = useState<{ id: string; file: File; previewUrl: string }[]>(
     []
@@ -320,28 +325,40 @@ export function AiCatalogCopilot({
         </Button>
       </SheetTrigger>
 
-      <SheetContent className="flex w-full flex-col gap-0 p-0 sm:max-w-2xl">
+      <SheetContent className="flex w-full flex-col gap-0 p-0 sm:max-w-3xl">
         <SheetHeader className="border-b border-border px-5 py-4 pr-10">
           <SheetTitle className="flex items-center gap-2">
             <Bot className="size-5 shrink-0 text-primary" />
-            <span className="truncate">AI Catalog Copilot — {store.name}</span>
+            <span className="truncate">AI Assistant — {store.name}</span>
           </SheetTitle>
           <SheetDescription>
-            Snap a photo of one product, a full shelf, or a price list. AI extracts names,
-            descriptions, prices, categories, and cropped product photos in seconds.
+            Upload product or menu photos to extract items and details automatically.
           </SheetDescription>
         </SheetHeader>
 
-        <div className="flex flex-1 flex-col gap-4 overflow-y-auto px-5 py-4">
-          {aiStatus.data && !aiStatus.data.configured && (
-            <Alert>
-              <Info className="size-4" />
-              <AlertTitle>OpenAI API key required</AlertTitle>
-              <AlertDescription>
-                Set <code>OPENAI_API_KEY</code> in the backend environment to activate AI vision analysis.
-              </AlertDescription>
-            </Alert>
-          )}
+        <Tabs
+          value={activeTab}
+          onValueChange={(value) => setActiveTab(value as "chat" | "menu")}
+          className="flex min-h-0 flex-1 flex-col gap-0"
+        >
+          <div className="border-b border-border px-5 py-2">
+            <TabsList>
+              <TabsTrigger value="chat">Product Photo &amp; Chat</TabsTrigger>
+              <TabsTrigger value="menu">Menu Scan</TabsTrigger>
+            </TabsList>
+          </div>
+
+          <TabsContent value="chat" className="mt-0 flex min-h-0 flex-1 flex-col">
+            <div className="flex flex-1 flex-col gap-4 overflow-y-auto px-5 py-4">
+              {aiStatus.data && !aiStatus.data.configured && (
+                <Alert>
+                  <Info className="size-4" />
+                  <AlertTitle>AI service not configured</AlertTitle>
+                  <AlertDescription>
+                    Set <code>OPENAI_API_KEY</code> in the backend environment to enable photo analysis.
+                  </AlertDescription>
+                </Alert>
+              )}
 
           {turns.length === 0 && (
             <div className="flex flex-col gap-3 rounded-lg border border-dashed border-border bg-muted/30 p-4">
@@ -390,7 +407,7 @@ export function AiCatalogCopilot({
           {aiChat.isPending && (
             <div className="flex items-center gap-2 rounded-lg border border-border bg-muted/40 p-3 text-sm text-muted-foreground">
               <Loader2 className="size-4 animate-spin" />
-              Analyzing product details & photos with OpenAI Vision...
+              Analyzing product details &amp; photos...
             </div>
           )}
 
@@ -666,6 +683,12 @@ export function AiCatalogCopilot({
             </Button>
           </div>
         </div>
+          </TabsContent>
+
+          <TabsContent value="menu" className="mt-0 min-h-0 flex-1 overflow-y-auto px-5 py-4">
+            <MenuScannerWizard key={store.id} store={store} onSuccess={() => setOpen(false)} />
+          </TabsContent>
+        </Tabs>
       </SheetContent>
     </Sheet>
   );

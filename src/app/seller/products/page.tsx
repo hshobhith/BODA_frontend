@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Plus, ScanBarcode, UtensilsCrossed } from "lucide-react";
+import { Plus, ScanBarcode } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -30,12 +30,6 @@ export default function SellerProductsPage() {
         </div>
         <div className="flex flex-wrap gap-2">
           <AiCatalogCopilot key={store.id} store={store} />
-          <Button asChild variant={store.storeType === "restaurant" ? "secondary" : "outline"}>
-            <Link href={ROUTES.sellerScanMenu}>
-              <UtensilsCrossed className="size-4" />
-              Scan menu photo
-            </Link>
-          </Button>
           <Button asChild variant="outline">
             <Link href={`${ROUTES.sellerProductNew}?scan=1`}>
               <ScanBarcode className="size-4" />

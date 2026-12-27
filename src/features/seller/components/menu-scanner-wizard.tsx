@@ -311,10 +311,10 @@ export function MenuScannerWizard({ store, onSuccess }: MenuScannerWizardProps) 
       {aiStatusQuery.data && !aiStatusQuery.data.configured && (
         <Alert>
           <Info className="size-4" />
-          <AlertTitle>OpenAI API key not configured yet</AlertTitle>
+          <AlertTitle>AI service not configured</AlertTitle>
           <AlertDescription>
-            Set <code>OPENAI_API_KEY</code> in your backend environment to enable automatic AI menu photo reading.
-            You can still add and bulk-publish menu items manually below.
+            Set <code>OPENAI_API_KEY</code> in your backend environment to enable automatic menu scanning.
+            You can still add and publish menu items manually below.
           </AlertDescription>
         </Alert>
       )}
@@ -329,8 +329,7 @@ export function MenuScannerWizard({ store, onSuccess }: MenuScannerWizardProps) 
             <div>
               <CardTitle>1. Snap or upload menu photos</CardTitle>
               <CardDescription>
-                Upload up to {MAX_FILES} photos of your printed or digital menu. AI extracts dishes,
-                veg/non-veg tags, portion sizes (Half/Full), and prices automatically.
+                Upload up to {MAX_FILES} menu photos to extract dishes, veg/non-veg tags, portion sizes, and prices.
               </CardDescription>
             </div>
           </div>

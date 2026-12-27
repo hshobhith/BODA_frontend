@@ -1,11 +1,8 @@
 "use client";
 
 import { Suspense } from "react";
-import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { UtensilsCrossed } from "lucide-react";
 
-import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ROUTES } from "@/constants/routes";
 import { AiCatalogCopilot } from "@/features/seller/components/ai-catalog-copilot";
@@ -35,12 +32,6 @@ function NewSellerProductContent() {
         </div>
         <div className="flex flex-wrap gap-2">
           <AiCatalogCopilot key={store.id} store={store} triggerVariant="secondary" />
-          <Button asChild variant="outline">
-            <Link href={ROUTES.sellerScanMenu}>
-              <UtensilsCrossed className="size-4" />
-              Scan menu
-            </Link>
-          </Button>
         </div>
       </div>
       <ProductForm
