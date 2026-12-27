@@ -66,6 +66,7 @@ export function StoreOnboardingForm({
       gstNumber: "",
       licenseInfo: "",
       phone: "",
+      whatsappNumber: "",
       email: "",
       addressLine: "",
       city: "",
@@ -85,6 +86,7 @@ export function StoreOnboardingForm({
   function onSubmit(values: StoreFormValues) {
     const payload: CreateStorePayload = {
       ...values,
+      whatsappNumber: values.whatsappNumber?.trim() || undefined,
       description: values.description || undefined,
       gstNumber: values.gstNumber || undefined,
       licenseInfo: values.licenseInfo || undefined,
@@ -203,6 +205,17 @@ export function StoreOnboardingForm({
             <FieldError errors={[form.formState.errors.email]} />
           </Field>
         </div>
+
+        <Field data-invalid={!!form.formState.errors.whatsappNumber}>
+          <FieldLabel htmlFor="whatsappNumber">WhatsApp number (optional — verify later via OTP)</FieldLabel>
+          <Input
+            id="whatsappNumber"
+            type="tel"
+            placeholder="+919876543210"
+            {...form.register("whatsappNumber")}
+          />
+          <FieldError errors={[form.formState.errors.whatsappNumber]} />
+        </Field>
 
         <Button type="submit" disabled={pending} className="w-full">
           {pending && <Loader2 className="size-4 animate-spin" />}

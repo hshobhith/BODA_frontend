@@ -18,6 +18,29 @@ export interface SearchStoresParams {
   limit?: number;
 }
 
+export interface CreateStoreRequestPayload {
+  customerName: string;
+  customerPhone?: string;
+  message: string;
+}
+
+export interface CreateStoreRequestResponse {
+  request: {
+    id: string;
+    storeId: string;
+    customerName: string;
+    customerPhone?: string | null;
+    message: string;
+    whatsappDispatched: boolean;
+    createdAt: string;
+  };
+  whatsappDelivery: {
+    sent: boolean;
+    mode: "meta_api" | "dev_fallback" | "unconfigured";
+    error?: string;
+  };
+}
+
 /**
  * Thin transport layer for store endpoints. React Query hooks wrapping
  * these live in `./hooks.ts`.
@@ -31,4 +54,9 @@ export const storesApi = {
 
   getByIdOrSlug: (idOrSlug: string) =>
     apiClient.get<Store>(`/stores/${encodeURIComponent(idOrSlug)}`).then((r) => r.data),
+
+  sendRequest: (idOrSlug: string, payload: CreateStoreRequestPayload) =>
+    apiClient
+      .post<CreateStoreRequestResponse>(`/stores/${encodeURIComponent(idOrSlug)}/request`, payload)
+      .then((r) => r.data),
 };

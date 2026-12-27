@@ -10,6 +10,7 @@ import {
   sellerStoreApi,
   uploadsApi,
   type AdjustStockPayload,
+  type CatalogChatMessageInput,
   type CreateProductPayload,
   type CreateStorePayload,
   type DeliverySettingsPayload,
@@ -49,6 +50,10 @@ export const sellerKeys = {
   orders: {
     list: (params?: SellerOrderListParams) => [...sellerKeys.all, "orders", "list", params ?? {}] as const,
   },
+  whatsappStatus: () => [...sellerKeys.all, "whatsapp", "status"] as const,
+  aiStatus: () => [...sellerKeys.all, "ai", "status"] as const,
+  storeRequests: (storeId?: string, params?: { page?: number; limit?: number }) =>
+    [...sellerKeys.all, "store", "requests", storeId ?? "default", params ?? {}] as const,
 };
 
 /**
@@ -328,5 +333,106 @@ export function useUploadImage() {
     mutationFn: ({ file, folder }: { file: File; folder?: string }) =>
       uploadsApi.uploadImage(file, folder),
     onError: (error) => toast.error(errorMessage(error, "Could not upload this image.")),
+  });
+}
+
+export function useWhatsappStatus() {
+  return useQuery({
+    queryKey: sellerKeys.whatsappStatus(),
+    queryFn: () => sellerStoreApi.getWhatsappStatus(),
+  });
+}
+
+export function useSendWhatsappOtp(storeId?: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (whatsappNumber: string) =>
+      sellerStoreApi.sendWhatsappOtp(whatsappNumber, storeId),
+    onSuccess: (res) => {
+      queryClient.invalidateQueries({ queryKey: [...sellerKeys.all, "store", "mine"] });
+      queryClient.invalidateQueries({ queryKey: sellerKeys.myStores() });
+      toast.success(
+        res.deliveryMode === "dev_fallback"
+          ? `OTP sent for ${res.normalizedPhone} (check Mailpit / backend logs in local dev).`
+          : `6-digit verification code sent on WhatsApp to ${res.normalizedPhone}.`
+      );
+    },
+    onError: (error) => toast.error(errorMessage(error, "Could not send WhatsApp OTP.")),
+  });
+}
+
+export function useVerifyWhatsappOtp(storeId?: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (code: string) => sellerStoreApi.verifyWhatsappOtp(code, storeId),
+    onSuccess: (store) => {
+      queryClient.invalidateQueries({ queryKey: sellerKeys.myStores() });
+      queryClient.invalidateQueries({ queryKey: [...sellerKeys.all, "store", "mine"] });
+      queryClient.setQueryData(sellerKeys.myStore(storeId), store);
+      toast.success("WhatsApp number verified! Customer orders & requests will notify you on WhatsApp.");
+    },
+    onError: (error) => toast.error(errorMessage(error, "Could not verify WhatsApp OTP.")),
+  });
+}
+
+export function useUpdateWhatsappPreferences(storeId?: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (enabled: boolean) => sellerStoreApi.updateWhatsappPreferences(enabled, storeId),
+    onSuccess: (store) => {
+      queryClient.invalidateQueries({ queryKey: sellerKeys.myStores() });
+      queryClient.invalidateQueries({ queryKey: [...sellerKeys.all, "store", "mine"] });
+      queryClient.setQueryData(sellerKeys.myStore(storeId), store);
+      toast.success(
+        store.whatsappNotificationsEnabled
+          ? "WhatsApp alerts enabled."
+          : "WhatsApp alerts paused."
+      );
+    },
+    onError: (error) => toast.error(errorMessage(error, "Could not update WhatsApp preference.")),
+  });
+}
+
+export function useStoreRequests(storeId: string | undefined, params?: { page?: number; limit?: number }) {
+  return useQuery({
+    queryKey: sellerKeys.storeRequests(storeId, params),
+    queryFn: () => sellerStoreApi.listStoreRequests(storeId, params),
+    enabled: Boolean(storeId),
+  });
+}
+
+export function useAiStatus() {
+  return useQuery({
+    queryKey: sellerKeys.aiStatus(),
+    queryFn: () => sellerProductsApi.getAiStatus(),
+  });
+}
+
+export function useScanMenu(storeId: string | undefined) {
+  return useMutation({
+    mutationFn: ({ files, instructions }: { files: File[]; instructions?: string }) =>
+      sellerProductsApi.scanMenu(storeId as string, files, instructions),
+    onError: (error) => toast.error(errorMessage(error, "Could not scan menu photos.")),
+  });
+}
+
+export function useAiCatalogChat(storeId: string | undefined) {
+  return useMutation({
+    mutationFn: ({ files, messages }: { files: File[]; messages: CatalogChatMessageInput[] }) =>
+      sellerProductsApi.aiCatalogChat(storeId as string, files, messages),
+    onError: (error) => toast.error(errorMessage(error, "AI catalog assistant failed.")),
+  });
+}
+
+export function useBulkCreateProducts(storeId: string | undefined) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (items: CreateProductPayload[]) =>
+      sellerProductsApi.bulkCreate(storeId as string, items),
+    onSuccess: (res) => {
+      queryClient.invalidateQueries({ queryKey: sellerKeys.products.all() });
+      toast.success(`Added ${res.createdCount} item${res.createdCount === 1 ? "" : "s"} to your store.`);
+    },
+    onError: (error) => toast.error(errorMessage(error, "Could not bulk-create items.")),
   });
 }

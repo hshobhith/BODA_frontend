@@ -74,6 +74,9 @@ export interface Store {
   gstNumber?: string | null;
   licenseInfo?: string | null;
   phone?: string | null;
+  whatsappNumber?: string | null;
+  whatsappVerifiedAt?: string | null;
+  whatsappNotificationsEnabled?: boolean;
   email?: string | null;
   addressLine?: string | null;
   city?: string | null;

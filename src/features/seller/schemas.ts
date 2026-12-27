@@ -29,6 +29,18 @@ const requiredPhoneSchema = z
   .string()
   .regex(/^\+?[1-9]\d{7,14}$/, "Enter a valid phone number");
 
+const optionalWhatsappPhoneSchema = z
+  .string()
+  .refine(
+    (val) => {
+      const cleaned = val.trim().replace(/[\s\-().]/g, "");
+      if (!cleaned) return true;
+      return /^\+?[1-9]\d{7,14}$/.test(cleaned);
+    },
+    "Enter a valid WhatsApp number (e.g. +919876543210)"
+  )
+  .optional();
+
 // Confirmed live against `POST /stores`'s validation error (a first guess of
 // "public"/"private" 400'd): "visibilityType must be one of the following
 // values: radius_5, radius_10, radius_25, radius_50, state, country, global".
@@ -55,6 +67,7 @@ export const storeSchema = z.object({
   gstNumber: z.string().optional(),
   licenseInfo: z.string().optional(),
   phone: requiredPhoneSchema,
+  whatsappNumber: optionalWhatsappPhoneSchema,
   email: emailSchema,
   addressLine: z.string().min(3, "Address is required."),
   city: z.string().min(1, "City is required."),

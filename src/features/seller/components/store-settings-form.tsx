@@ -42,6 +42,7 @@ export function StoreSettingsForm({ store }: StoreSettingsFormProps) {
       gstNumber: store.gstNumber ?? "",
       licenseInfo: store.licenseInfo ?? "",
       phone: store.phone ?? "",
+      whatsappNumber: store.whatsappNumber ?? "",
       email: store.email ?? "",
       addressLine: store.addressLine ?? "",
       city: store.city ?? "",
@@ -65,6 +66,8 @@ export function StoreSettingsForm({ store }: StoreSettingsFormProps) {
   function onSubmit(values: StoreFormValues) {
     const payload: UpdateStorePayload & { storeType?: unknown } = {
       ...values,
+      // Send empty string when cleared so the backend resets whatsappNumber & verification.
+      whatsappNumber: values.whatsappNumber?.trim() ?? "",
       logoUrl: values.logoUrl || undefined,
       bannerUrl: values.bannerUrl || undefined,
       description: values.description || undefined,
@@ -180,6 +183,19 @@ export function StoreSettingsForm({ store }: StoreSettingsFormProps) {
             <FieldError errors={[form.formState.errors.email]} />
           </Field>
         </div>
+
+        <Field data-invalid={!!form.formState.errors.whatsappNumber}>
+          <FieldLabel htmlFor="settings-whatsappNumber">
+            WhatsApp number (changing resets OTP verification)
+          </FieldLabel>
+          <Input
+            id="settings-whatsappNumber"
+            type="tel"
+            placeholder="+919876543210"
+            {...form.register("whatsappNumber")}
+          />
+          <FieldError errors={[form.formState.errors.whatsappNumber]} />
+        </Field>
 
         <Button type="submit" disabled={updateStore.isPending} className="w-fit">
           {updateStore.isPending && <Loader2 className="size-4 animate-spin" />}

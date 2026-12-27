@@ -1,3 +1,5 @@
+"use client";
+
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { BadgeCheck, Heart, Mail, MapPin, Phone } from "lucide-react";
@@ -12,6 +14,7 @@ import { cn } from "@/lib/utils";
 import { useAuthStore } from "@/store/auth-store";
 import { STORE_TYPE_META, type Store } from "@/types/store";
 import { StoreArtwork } from "./store-artwork";
+import { StoreRequestDialog } from "./store-request-dialog";
 
 interface StoreHeaderProps {
   store: Store;
@@ -104,6 +107,7 @@ export function StoreHeader({ store, className }: StoreHeaderProps) {
               </Badge>
             )}
             <StoreWishlistButton store={store} />
+            <StoreRequestDialog store={store} />
           </div>
 
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">

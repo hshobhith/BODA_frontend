@@ -36,6 +36,7 @@ export interface CreateStorePayload {
   gstNumber?: string;
   licenseInfo?: string;
   phone: string;
+  whatsappNumber?: string;
   email: string;
   addressLine: string;
   city: string;
@@ -65,6 +66,35 @@ export interface DeliverySettingsPayload {
 
 export interface UpdateStoreStatusPayload {
   status: StoreStatus;
+}
+
+export interface WhatsappConfigStatus {
+  configured: boolean;
+  devFallback: boolean;
+  apiVersion: string;
+  hasOtpTemplate: boolean;
+  hasNotifyTemplate: boolean;
+}
+
+export interface WhatsappSendOtpResponse {
+  sent: true;
+  normalizedPhone: string;
+  deliveryMode: "meta_api" | "dev_fallback";
+  expiresInSeconds: number;
+  messageId?: string;
+}
+
+export interface StoreRequestItem {
+  id: string;
+  storeId: string;
+  customerId?: string | null;
+  customerName: string;
+  customerPhone?: string | null;
+  message: string;
+  whatsappDispatched: boolean;
+  whatsappMessageId?: string | null;
+  whatsappError?: string | null;
+  createdAt: string;
 }
 
 /**
@@ -121,6 +151,43 @@ export const sellerStoreApi = {
     apiClient
       .post<Store>("/stores/me/store/resubmit", undefined, {
         params: storeId ? { storeId } : undefined,
+      })
+      .then((r) => r.data),
+
+  getWhatsappStatus: () =>
+    apiClient.get<WhatsappConfigStatus>("/stores/me/store/whatsapp/status").then((r) => r.data),
+
+  sendWhatsappOtp: (whatsappNumber: string, storeId?: string) =>
+    apiClient
+      .post<WhatsappSendOtpResponse>(
+        "/stores/me/store/whatsapp/send-otp",
+        { whatsappNumber },
+        { params: storeId ? { storeId } : undefined }
+      )
+      .then((r) => r.data),
+
+  verifyWhatsappOtp: (code: string, storeId?: string) =>
+    apiClient
+      .post<Store>(
+        "/stores/me/store/whatsapp/verify-otp",
+        { code },
+        { params: storeId ? { storeId } : undefined }
+      )
+      .then((r) => r.data),
+
+  updateWhatsappPreferences: (enabled: boolean, storeId?: string) =>
+    apiClient
+      .patch<Store>(
+        "/stores/me/store/whatsapp/preferences",
+        { enabled },
+        { params: storeId ? { storeId } : undefined }
+      )
+      .then((r) => r.data),
+
+  listStoreRequests: (storeId?: string, params?: { page?: number; limit?: number }) =>
+    apiClient
+      .get<PaginatedResponse<StoreRequestItem>>("/stores/me/store/requests", {
+        params: { ...(storeId ? { storeId } : {}), ...params },
       })
       .then((r) => r.data),
 };
@@ -220,6 +287,79 @@ export interface DuplicateProductPayload {
   newName?: string;
 }
 
+export interface AiStatusInfo {
+  configured: boolean;
+  model: string;
+}
+
+export interface ExtractedMenuItem {
+  menuSection: string;
+  name: string;
+  description: string | null;
+  categoryId: string;
+  categorySlug: string;
+  categoryName: string;
+  price: number;
+  foodType: FoodType | null;
+  preparationTimeMins: number | null;
+  variants: { name: string; priceDelta: number; stockQuantity: number }[];
+  addonGroups: ProductAddonGroupInput[];
+  tags: string[];
+}
+
+export interface ScanMenuResult {
+  menuTitle: string | null;
+  summary: string;
+  items: ExtractedMenuItem[];
+}
+
+export interface NormalizedCropBox {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+export interface SuggestedCatalogProduct {
+  name: string;
+  brand: string | null;
+  description: string | null;
+  categoryId: string;
+  categorySlug: string;
+  categoryName: string;
+  price: number;
+  discountPrice: number | null;
+  stockQuantity: number;
+  trackInventory: boolean;
+  weight: number | null;
+  barcode: string | null;
+  tags: string[];
+  foodType: FoodType | null;
+  preparationTimeMins: number | null;
+  requiresPrescription: boolean;
+  composition: string | null;
+  variants: { name: string; priceDelta: number; stockQuantity: number }[];
+  sourceImageIndex: number | null;
+  imageUrl: string | null;
+  cropBox: NormalizedCropBox | null;
+}
+
+export interface CatalogChatMessageInput {
+  role: "user" | "assistant";
+  content: string;
+}
+
+export interface CatalogChatResult {
+  reply: string;
+  uploadedImageUrls: string[];
+  suggestedProducts: SuggestedCatalogProduct[];
+}
+
+export interface BulkCreateProductsResult {
+  createdCount: number;
+  products: Product[];
+}
+
 /**
  * Shape of `GET /products/:id/inventory-history` entries — not confirmed
  * against a live response at the time this was written (only the endpoint
@@ -249,6 +389,49 @@ export const sellerProductsApi = {
 
   create: (storeId: string, payload: CreateProductPayload) =>
     apiClient.post<Product>(`/products/store/${storeId}`, payload).then((r) => r.data),
+
+  bulkCreate: (storeId: string, items: CreateProductPayload[]) =>
+    apiClient
+      .post<BulkCreateProductsResult>(`/products/store/${storeId}/bulk`, { items })
+      .then((r) => r.data),
+
+  getAiStatus: () =>
+    apiClient.get<AiStatusInfo>("/products/ai/status").then((r) => r.data),
+
+  scanMenu: (storeId: string, files: File[], instructions?: string) => {
+    const formData = new FormData();
+    for (const file of files) {
+      formData.append("images", file);
+    }
+    if (instructions?.trim()) {
+      formData.append("instructions", instructions.trim());
+    }
+    return apiClient
+      .post<ScanMenuResult>(`/products/store/${storeId}/ai/scan-menu`, formData, {
+        headers: { "Content-Type": undefined },
+      })
+      .then((r) => r.data);
+  },
+
+  aiCatalogChat: (storeId: string, files: File[], messages: CatalogChatMessageInput[]) => {
+    const formData = new FormData();
+    for (const file of files) {
+      formData.append("images", file);
+    }
+    formData.append("messages", JSON.stringify(messages));
+    return apiClient
+      .post<CatalogChatResult>(`/products/store/${storeId}/ai/chat`, formData, {
+        headers: { "Content-Type": undefined },
+      })
+      .then((r) => ({
+        ...r.data,
+        uploadedImageUrls: r.data.uploadedImageUrls.map(resolveUploadUrl),
+        suggestedProducts: r.data.suggestedProducts.map((p) => ({
+          ...p,
+          imageUrl: p.imageUrl ? resolveUploadUrl(p.imageUrl) : null,
+        })),
+      }));
+  },
 
   lookupBarcode: (code: string, storeId: string) =>
     apiClient
@@ -324,7 +507,7 @@ export interface UploadImageResponse {
  * this only bites freshly-uploaded images — resolved here, once, so every
  * caller of `uploadImage` gets a URL that just works.
  */
-function resolveUploadUrl(url: string): string {
+export function resolveUploadUrl(url: string): string {
   if (/^https?:\/\//i.test(url)) return url;
   const origin = API_BASE_URL.replace(/\/api\/v1\/?$/, "");
   return `${origin}${url.startsWith("/") ? "" : "/"}${url}`;

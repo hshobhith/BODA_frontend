@@ -6,6 +6,7 @@ import { DeliverySettingsForm } from "@/features/seller/components/delivery-sett
 import { StoreRejectedNotice } from "@/features/seller/components/store-rejected-notice";
 import { StoreSettingsForm } from "@/features/seller/components/store-settings-form";
 import { StoreStatusToggle } from "@/features/seller/components/store-status-toggle";
+import { WhatsappVerificationCard } from "@/features/seller/components/whatsapp-verification-card";
 import { WorkingHoursEditor } from "@/features/seller/components/working-hours-editor";
 import { useMyStore, useSelectedStoreId } from "@/features/seller/hooks";
 
@@ -39,19 +40,23 @@ export default function SellerStorePage() {
       <StoreStatusToggle store={store} />
 
       <Tabs defaultValue="basic">
-        <TabsList>
+        <TabsList className="max-w-full overflow-x-auto">
           <TabsTrigger value="basic">Basic info</TabsTrigger>
+          <TabsTrigger value="whatsapp">WhatsApp alerts</TabsTrigger>
           <TabsTrigger value="hours">Working hours</TabsTrigger>
           <TabsTrigger value="delivery">Delivery settings</TabsTrigger>
         </TabsList>
         <TabsContent value="basic" className="pt-4">
-          <StoreSettingsForm store={store} />
+          <StoreSettingsForm key={store.id} store={store} />
+        </TabsContent>
+        <TabsContent value="whatsapp" className="pt-4">
+          <WhatsappVerificationCard key={store.id} store={store} />
         </TabsContent>
         <TabsContent value="hours" className="pt-4">
-          <WorkingHoursEditor storeId={store.id} />
+          <WorkingHoursEditor key={store.id} storeId={store.id} />
         </TabsContent>
         <TabsContent value="delivery" className="pt-4">
-          <DeliverySettingsForm store={store} />
+          <DeliverySettingsForm key={store.id} store={store} />
         </TabsContent>
       </Tabs>
     </div>

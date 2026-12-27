@@ -1,16 +1,24 @@
 "use client";
 
 import Link from "next/link";
-import { CheckCircle2, Clock, PackageSearch, ShieldAlert } from "lucide-react";
+import { CheckCircle2, Clock, MessageCircle, PackageSearch, ShieldAlert } from "lucide-react";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ROUTES } from "@/constants/routes";
 import { AnalyticsOverview } from "@/features/seller/components/analytics-overview";
 import { StoreRejectedNotice } from "@/features/seller/components/store-rejected-notice";
 import { StoreShareCard } from "@/features/seller/components/store-share-card";
-import { useMyStore, useSelectedStoreId, useSellerOrders } from "@/features/seller/hooks";
+import { WhatsappVerificationCard } from "@/features/seller/components/whatsapp-verification-card";
+import {
+  useMyStore,
+  useSelectedStoreId,
+  useSellerOrders,
+  useStoreRequests,
+} from "@/features/seller/hooks";
 import { OrderCard } from "@/features/orders/components/order-card";
 import type { Store } from "@/types/store";
 
@@ -58,6 +66,7 @@ export default function SellerDashboardPage() {
   const selectedStoreId = useSelectedStoreId();
   const storeQuery = useMyStore(Boolean(selectedStoreId), selectedStoreId);
   const recentOrdersQuery = useSellerOrders({ limit: 5, storeId: selectedStoreId });
+  const requestsQuery = useStoreRequests(selectedStoreId, { limit: 5 });
   const store = storeQuery.data;
 
   if (!store) {
@@ -70,6 +79,7 @@ export default function SellerDashboardPage() {
   }
 
   const recentOrders = recentOrdersQuery.data?.data ?? [];
+  const customerRequests = requestsQuery.data?.data ?? [];
 
   return (
     <div className="flex flex-col gap-6">
@@ -80,10 +90,58 @@ export default function SellerDashboardPage() {
 
       <StoreApprovalBanner store={store} />
 
+      <WhatsappVerificationCard key={`wa-${store.id}`} store={store} compact />
+
       {/* Keyed by store so switching stores resets the QR/banner state with the link. */}
       <StoreShareCard key={store.id} store={store} />
 
       <AnalyticsOverview storeId={store.id} />
+
+      <div className="flex flex-col gap-3">
+        <div className="flex items-center justify-between">
+          <h2 className="text-lg font-semibold text-foreground">Customer requests</h2>
+        </div>
+        {requestsQuery.isLoading ? (
+          <Skeleton className="h-16 w-full" />
+        ) : customerRequests.length === 0 ? (
+          <div className="flex flex-col items-center gap-2 rounded-lg border border-dashed border-border py-8 text-center text-muted-foreground">
+            <MessageCircle className="size-6" />
+            <p className="text-sm">No customer requests yet.</p>
+          </div>
+        ) : (
+          <div className="flex flex-col gap-2">
+            {customerRequests.map((req) => (
+              <Card key={req.id}>
+                <CardContent className="flex flex-col gap-1.5 py-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="text-sm font-medium text-foreground">
+                      {req.customerName}
+                      {req.customerPhone && (
+                        <span className="ml-2 font-normal text-muted-foreground">
+                          {req.customerPhone}
+                        </span>
+                      )}
+                    </div>
+                    <div className="flex items-center gap-2">
+                      {req.whatsappDispatched && (
+                        <Badge variant="secondary" className="text-xs">
+                          Sent to WhatsApp
+                        </Badge>
+                      )}
+                      <span className="text-xs text-muted-foreground">
+                        {new Date(req.createdAt).toLocaleString()}
+                      </span>
+                    </div>
+                  </div>
+                  <p className="whitespace-pre-wrap break-words text-sm text-muted-foreground">
+                    {req.message}
+                  </p>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        )}
+      </div>
 
       <div className="flex flex-col gap-3">
         <div className="flex items-center justify-between">

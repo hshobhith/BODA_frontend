@@ -10,16 +10,18 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ROUTES } from "@/constants/routes";
 import { DeliverySettingsForm } from "@/features/seller/components/delivery-settings-form";
+import { AiCatalogCopilot } from "@/features/seller/components/ai-catalog-copilot";
 import { ProductTable } from "@/features/seller/components/product-table";
 import { StoreSettingsForm } from "@/features/seller/components/store-settings-form";
 import { StoreStatusToggle } from "@/features/seller/components/store-status-toggle";
+import { WhatsappVerificationCard } from "@/features/seller/components/whatsapp-verification-card";
 import { WorkingHoursEditor } from "@/features/seller/components/working-hours-editor";
 import { useMyStore } from "@/features/seller/hooks";
 import type { ApiError } from "@/types/api";
 import { useAdminStore, useResendSellerInvite } from "../hooks";
 import { StoreModerationButton } from "./store-moderation-button";
 
-export const ADMIN_STORE_TABS = ["details", "hours", "delivery", "products"] as const;
+export const ADMIN_STORE_TABS = ["details", "whatsapp", "hours", "delivery", "products"] as const;
 export type AdminStoreTab = (typeof ADMIN_STORE_TABS)[number];
 
 interface AdminStoreManagerProps {
@@ -145,14 +147,18 @@ export function AdminStoreManager({ storeId, initialTab = "details" }: AdminStor
       <StoreStatusToggle store={store} />
 
       <Tabs defaultValue={initialTab}>
-        <TabsList>
+        <TabsList className="max-w-full overflow-x-auto">
           <TabsTrigger value="details">Details</TabsTrigger>
+          <TabsTrigger value="whatsapp">WhatsApp</TabsTrigger>
           <TabsTrigger value="hours">Working hours</TabsTrigger>
           <TabsTrigger value="delivery">Delivery</TabsTrigger>
           <TabsTrigger value="products">Products</TabsTrigger>
         </TabsList>
         <TabsContent value="details" className="pt-4">
-          <StoreSettingsForm store={store} />
+          <StoreSettingsForm key={store.id} store={store} />
+        </TabsContent>
+        <TabsContent value="whatsapp" className="pt-4">
+          <WhatsappVerificationCard key={store.id} store={store} />
         </TabsContent>
         <TabsContent value="hours" className="pt-4">
           <WorkingHoursEditor storeId={store.id} />
@@ -162,6 +168,7 @@ export function AdminStoreManager({ storeId, initialTab = "details" }: AdminStor
         </TabsContent>
         <TabsContent value="products" className="flex flex-col gap-4 pt-4">
           <div className="flex flex-wrap justify-end gap-2">
+            <AiCatalogCopilot key={store.id} store={store} />
             <Button asChild variant="outline">
               <Link href={`${ROUTES.adminStoreProductNew(store.id)}?scan=1`}>
                 <ScanBarcode className="size-4" />
