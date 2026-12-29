@@ -207,7 +207,7 @@ export function StoreOnboardingForm({
         </div>
 
         <Field data-invalid={!!form.formState.errors.whatsappNumber}>
-          <FieldLabel htmlFor="whatsappNumber">WhatsApp number (optional — verify later via OTP)</FieldLabel>
+          <FieldLabel htmlFor="whatsappNumber">WhatsApp number (optional — for order & request alerts)</FieldLabel>
           <Input
             id="whatsappNumber"
             type="tel"

@@ -3,6 +3,7 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   output: "standalone",
   images: {
+    unoptimized: process.env.NEXT_IMAGE_UNOPTIMIZED === "true",
     // Store logos/banners and product media are uploaded by sellers and can
     // live on any host (backend-hosted storage today, a CDN later). There's
     // no fixed set of domains to allowlist yet, so accept any https host,

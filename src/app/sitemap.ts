@@ -1,6 +1,6 @@
 import type { MetadataRoute } from "next";
 
-import { API_BASE_URL, PUBLIC_APP_URL } from "@/constants/config";
+import { PUBLIC_APP_URL, SERVER_API_BASE_URL } from "@/constants/config";
 import { ROUTES } from "@/constants/routes";
 
 // Rebuilt at most once a day, so newly approved stores show up without a redeploy.
@@ -37,7 +37,7 @@ interface StoreSummary {
 async function fetchApprovedStores(): Promise<StoreSummary[]> {
   const stores: StoreSummary[] = [];
   for (let page = 1; page <= MAX_PAGES; page++) {
-    const response = await fetch(`${API_BASE_URL}/stores/search?page=${page}&limit=${PAGE_SIZE}`, {
+    const response = await fetch(`${SERVER_API_BASE_URL}/stores/search?page=${page}&limit=${PAGE_SIZE}`, {
       next: { revalidate },
     });
     if (!response.ok) break;

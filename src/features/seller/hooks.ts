@@ -343,6 +343,25 @@ export function useWhatsappStatus() {
   });
 }
 
+export function useSaveWhatsappNumber(storeId?: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (whatsappNumber: string) =>
+      sellerStoreApi.saveWhatsappNumber(whatsappNumber, storeId),
+    onSuccess: (store) => {
+      queryClient.invalidateQueries({ queryKey: sellerKeys.myStores() });
+      queryClient.invalidateQueries({ queryKey: [...sellerKeys.all, "store", "mine"] });
+      queryClient.setQueryData(sellerKeys.myStore(storeId), store);
+      toast.success(
+        store.whatsappNumber
+          ? `WhatsApp number saved (${store.whatsappNumber}). Customer orders & requests will notify you on WhatsApp.`
+          : "WhatsApp number removed."
+      );
+    },
+    onError: (error) => toast.error(errorMessage(error, "Could not save WhatsApp number.")),
+  });
+}
+
 export function useSendWhatsappOtp(storeId?: string) {
   const queryClient = useQueryClient();
   return useMutation({

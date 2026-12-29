@@ -85,7 +85,9 @@ export function StoreRequestDialog({ store }: StoreRequestDialogProps) {
           <DialogDescription>
             {store.whatsappVerifiedAt
               ? "Your request will be forwarded straight to the store owner's verified WhatsApp and dashboard."
-              : "Send a product inquiry or custom request directly to the store owner."}
+              : store.whatsappNumber && store.whatsappNotificationsEnabled
+                ? "Your request will be forwarded straight to the store owner's WhatsApp and dashboard."
+                : "Send a product inquiry or custom request directly to the store owner."}
           </DialogDescription>
         </DialogHeader>
 

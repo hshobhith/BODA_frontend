@@ -71,6 +71,7 @@ export interface UpdateStoreStatusPayload {
 export interface WhatsappConfigStatus {
   configured: boolean;
   devFallback: boolean;
+  requireOtpVerification: boolean;
   apiVersion: string;
   hasOtpTemplate: boolean;
   hasNotifyTemplate: boolean;
@@ -156,6 +157,15 @@ export const sellerStoreApi = {
 
   getWhatsappStatus: () =>
     apiClient.get<WhatsappConfigStatus>("/stores/me/store/whatsapp/status").then((r) => r.data),
+
+  saveWhatsappNumber: (whatsappNumber: string, storeId?: string) =>
+    apiClient
+      .patch<Store>(
+        "/stores/me/store/whatsapp/number",
+        { whatsappNumber },
+        { params: storeId ? { storeId } : undefined }
+      )
+      .then((r) => r.data),
 
   sendWhatsappOtp: (whatsappNumber: string, storeId?: string) =>
     apiClient

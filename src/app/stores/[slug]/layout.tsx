@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 
-import { API_BASE_URL, APP_NAME, PUBLIC_APP_URL } from "@/constants/config";
+import { APP_NAME, PUBLIC_APP_URL, SERVER_API_BASE_URL } from "@/constants/config";
 import { ROUTES } from "@/constants/routes";
 import type { Store, StoreType } from "@/types/store";
 
@@ -15,7 +15,7 @@ const SCHEMA_TYPE: Record<StoreType, string> = {
 
 async function fetchStore(slug: string): Promise<Store | null> {
   try {
-    const response = await fetch(`${API_BASE_URL}/stores/${encodeURIComponent(slug)}`, {
+    const response = await fetch(`${SERVER_API_BASE_URL}/stores/${encodeURIComponent(slug)}`, {
       next: { revalidate: 3600 },
     });
     if (!response.ok) return null;

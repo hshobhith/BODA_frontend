@@ -9,6 +9,10 @@ export const APP_DESCRIPTION =
 export const API_BASE_URL =
   process.env.NEXT_PUBLIC_API_URL ?? "https://api.bodaborcha.in/api/v1";
 
+/** Server-only API URL so SSR inside Docker can target the internal backend service. */
+export const SERVER_API_BASE_URL =
+  process.env.INTERNAL_API_URL ?? API_BASE_URL;
+
 /** Public support inbox — also where the backend sends contact-form messages
  * (its `SUPPORT_EMAIL` env var), so keep the two in sync. */
 export const SUPPORT_EMAIL = "contactus@bodaborcha.in";

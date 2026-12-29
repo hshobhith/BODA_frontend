@@ -16,7 +16,7 @@ import {
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import type { UpdateStorePayload } from "../api";
-import { useUpdateStore } from "../hooks";
+import { useUpdateStore, useWhatsappStatus } from "../hooks";
 import { STORE_VISIBILITY_OPTIONS, storeSchema, type StoreFormValues } from "../schemas";
 import { STORE_TYPE_META, type Store } from "@/types/store";
 import { ImageUploader } from "./image-uploader";
@@ -29,6 +29,7 @@ interface StoreSettingsFormProps {
 /** `PATCH /stores/me/store` form for editing an existing store's basic info. */
 export function StoreSettingsForm({ store }: StoreSettingsFormProps) {
   const updateStore = useUpdateStore(store.id);
+  const requireOtp = useWhatsappStatus().data?.requireOtpVerification ?? false;
 
   const form = useForm<StoreFormValues>({
     resolver: zodResolver(storeSchema),
@@ -186,7 +187,9 @@ export function StoreSettingsForm({ store }: StoreSettingsFormProps) {
 
         <Field data-invalid={!!form.formState.errors.whatsappNumber}>
           <FieldLabel htmlFor="settings-whatsappNumber">
-            WhatsApp number (changing resets OTP verification)
+            {requireOtp
+              ? "WhatsApp number (changing resets OTP verification)"
+              : "WhatsApp number (optional — for order & request alerts)"}
           </FieldLabel>
           <Input
             id="settings-whatsappNumber"
