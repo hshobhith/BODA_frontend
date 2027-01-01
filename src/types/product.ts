@@ -85,7 +85,11 @@ export interface Product {
   brand?: string | null;
   price: number;
   discountPrice?: number | null;
+  taxRate?: number | null;
+  hsnCode?: string | null;
+  costPrice?: number | null;
   stockQuantity: number;
+  lowStockThreshold?: number | null;
   /** false = made-to-order: stock isn't counted, `isAvailable` is the on/off switch. */
   trackInventory?: boolean;
   /** Seller's sold-out switch. */
@@ -106,9 +110,14 @@ export interface Product {
   composition?: string | null;
   /** 'YYYY-MM-DD'; expired products can't be bought. */
   expiryDate?: string | null;
+  // Service
+  durationMins?: number | null;
+  priceUnit?: string | null;
   images: ProductImage[];
   videos?: ProductVideo[];
   variants?: ProductVariant[];
   store: ProductStoreSummary;
   category?: ProductCategorySummary | null;
+  createdAt?: string;
+  updatedAt?: string;
 }

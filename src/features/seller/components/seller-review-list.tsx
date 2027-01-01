@@ -136,7 +136,7 @@ export function SellerReviewList({ storeId }: SellerReviewListProps) {
           <li key={review.id} className="rounded-lg border border-border p-4">
             <div className="flex gap-3">
               <Avatar size="sm" className="mt-0.5">
-                <AvatarImage src={review.user.avatarUrl ?? undefined} alt="" />
+                <AvatarImage src={review.user.avatarUrl ?? undefined} alt={review.user.fullName} />
                 <AvatarFallback>{initials(review.user.fullName)}</AvatarFallback>
               </Avatar>
               <div className="flex flex-1 flex-col gap-1">

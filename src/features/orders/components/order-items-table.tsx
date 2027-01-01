@@ -13,7 +13,7 @@ export function OrderItemsTable({ items }: { items: OrderItem[] }) {
     <Table>
       <TableHeader>
         <TableRow>
-          <TableHead>Item</TableHead>
+          <TableHead className="min-w-[140px] whitespace-normal">Item</TableHead>
           <TableHead className="text-right">Qty</TableHead>
           <TableHead className="text-right">Unit price</TableHead>
           <TableHead className="text-right">Total</TableHead>
@@ -22,7 +22,7 @@ export function OrderItemsTable({ items }: { items: OrderItem[] }) {
       <TableBody>
         {items.map((item) => (
           <TableRow key={item.id}>
-            <TableCell>
+            <TableCell className="whitespace-normal break-words">
               <span className="font-medium text-foreground">{item.productNameSnapshot}</span>
               {!!item.addons?.length && (
                 <p className="text-xs text-muted-foreground">

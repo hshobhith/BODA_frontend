@@ -26,6 +26,7 @@ import { PrescriptionPanel } from "@/features/orders/components/prescription-pan
 import { useCancelOrder, useDownloadInvoice, useOrder, useOrderTimeline } from "@/features/orders/hooks";
 import { useHasMounted } from "@/hooks/use-has-mounted";
 import { useAuthStore } from "@/store/auth-store";
+import { PAYMENT_METHOD_LABEL } from "@/types/order";
 
 // Restaurants start cooking once an order is being prepared (mirrors the backend rule).
 const CANCELLABLE_STATUSES = new Set(["new", "processing"]);
@@ -80,11 +81,11 @@ export default function OrderDetailPage() {
   const hasPrescription = !!order.prescriptionStatus && order.prescriptionStatus !== "not_required";
 
   return (
-    <div className="mx-auto grid max-w-5xl gap-6 px-4 py-10 sm:px-6 lg:grid-cols-3 lg:px-8">
-      <div className="flex flex-col gap-6 lg:col-span-2">
+    <div className="mx-auto grid max-w-5xl gap-6 px-4 py-8 sm:px-6 lg:grid-cols-3 lg:px-8">
+      <div className="flex min-w-0 flex-col gap-6 lg:col-span-2">
         <div>
-          <div className="flex flex-wrap items-center gap-3">
-            <h1 className="text-2xl font-semibold tracking-tight text-foreground">
+          <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+            <h1 className="break-all text-xl font-semibold tracking-tight text-foreground sm:text-2xl">
               {order.orderNumber}
             </h1>
             <OrderStatusBadge status={order.status} storeType={storeType} />
@@ -120,6 +121,12 @@ export default function OrderDetailPage() {
                 <span>Delivery fee</span>
                 <span className="text-foreground">&#8377;{order.deliveryFee.toFixed(2)}</span>
               </div>
+              {order.tax > 0 && (
+                <div className="flex justify-between text-muted-foreground">
+                  <span>Tax</span>
+                  <span className="text-foreground">&#8377;{order.tax.toFixed(2)}</span>
+                </div>
+              )}
               {order.discount > 0 && (
                 <div className="flex justify-between text-muted-foreground">
                   <span>Discount</span>
@@ -148,23 +155,42 @@ export default function OrderDetailPage() {
         </Card>
       </div>
 
-      <div className="flex flex-col gap-4">
+      <div className="flex min-w-0 flex-col gap-4">
         <Card>
           <CardHeader>
             <CardTitle className="text-base">
-              {order.fulfillmentType === "delivery" ? "Delivery details" : "Pickup details"}
+              {order.channel === "pos"
+                ? "In-store sale details"
+                : storeType === "service"
+                  ? "Service booking details"
+                  : order.fulfillmentType === "delivery"
+                    ? "Delivery details"
+                    : "Pickup details"}
             </CardTitle>
           </CardHeader>
           <CardContent className="flex flex-col gap-2 text-sm">
             <p className="font-medium text-foreground">{order.store.name}</p>
-            <p className="text-muted-foreground">
+            <p className="break-words text-muted-foreground">
               {order.store.addressLine}, {order.store.city}, {order.store.state}{" "}
               {order.store.pincode}
             </p>
+            {(order.guestName || order.guestPhone || order.customer) && (
+              <div className="mt-2">
+                <p className="font-medium text-foreground">Customer</p>
+                <p className="break-words text-muted-foreground">
+                  {order.customer?.fullName ?? order.guestName ?? "Walk-in customer"}
+                </p>
+                {(order.guestPhone || order.customer?.phone) && (
+                  <p className="text-xs text-muted-foreground">
+                    {order.guestPhone || order.customer?.phone}
+                  </p>
+                )}
+              </div>
+            )}
             {order.fulfillmentType === "delivery" && order.deliveryAddress && (
               <>
                 <p className="mt-2 font-medium text-foreground">Deliver to</p>
-                <p className="text-muted-foreground">
+                <p className="break-words text-muted-foreground">
                   {order.deliveryAddress.line1}
                   {order.deliveryAddress.line2 ? `, ${order.deliveryAddress.line2}` : ""},{" "}
                   {order.deliveryAddress.city}, {order.deliveryAddress.state}{" "}
@@ -172,16 +198,30 @@ export default function OrderDetailPage() {
                 </p>
               </>
             )}
-            <p className="mt-2 text-xs text-muted-foreground">Payment: Cash on Delivery</p>
+            {order.scheduledDate && (
+              <div className="mt-2 rounded-md bg-muted/40 p-2.5">
+                <p className="font-medium text-foreground">Scheduled appointment</p>
+                <p className="text-xs text-muted-foreground">
+                  {order.scheduledDate}
+                  {order.timeSlot ? ` · ${order.timeSlot}` : ""}
+                </p>
+              </div>
+            )}
+            <p className="mt-2 text-xs text-muted-foreground">
+              Payment:{" "}
+              {PAYMENT_METHOD_LABEL[order.paymentMethod] ?? order.paymentMethod}{" "}
+              &middot; <span className="capitalize">{order.paymentStatus}</span>
+            </p>
             {order.customerNote && (
-              <p className="mt-2 text-xs text-muted-foreground">Note: {order.customerNote}</p>
+              <p className="mt-2 break-words text-xs text-muted-foreground">Note: {order.customerNote}</p>
             )}
           </CardContent>
         </Card>
 
         <Button
           variant="outline"
-          className="gap-2"
+          size="lg"
+          className="h-10 gap-2"
           disabled={downloadInvoice.isPending}
           onClick={() => downloadInvoice.mutate({ id: order.id, orderNumber: order.orderNumber })}
         >
@@ -191,7 +231,7 @@ export default function OrderDetailPage() {
         {canCancel && (
           <AlertDialog>
             <AlertDialogTrigger asChild>
-              <Button variant="outline" className="gap-2 text-destructive hover:text-destructive">
+              <Button variant="outline" size="lg" className="h-10 gap-2 text-destructive hover:text-destructive">
                 <XCircle className="size-4" /> Cancel order
               </Button>
             </AlertDialogTrigger>

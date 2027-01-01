@@ -35,7 +35,7 @@ export function AuditLogTable() {
       <div className="flex flex-wrap gap-3">
         <Input
           placeholder="Filter by action (e.g. store.approve)"
-          className="w-64"
+          className="w-full sm:w-64"
           value={action}
           onChange={(e) => {
             setAction(e.target.value);
@@ -44,7 +44,7 @@ export function AuditLogTable() {
         />
         <Input
           placeholder="Filter by entity type (e.g. store)"
-          className="w-56"
+          className="w-full sm:w-56"
           value={entityType}
           onChange={(e) => {
             setEntityType(e.target.value);

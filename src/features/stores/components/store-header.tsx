@@ -67,7 +67,7 @@ export function StoreHeader({ store, className }: StoreHeaderProps) {
         {store.bannerUrl ? (
           <Image
             src={store.bannerUrl}
-            alt=""
+            alt={`${store.name} banner`}
             fill
             sizes="100vw"
             className="object-cover"
@@ -81,7 +81,7 @@ export function StoreHeader({ store, className }: StoreHeaderProps) {
       <div className="flex flex-col gap-3 px-1 sm:flex-row sm:items-end sm:gap-4">
         <div className="relative -mt-10 size-20 shrink-0 overflow-hidden rounded-xl border-4 border-background bg-card shadow-sm sm:-mt-12 sm:size-24">
           {store.logoUrl ? (
-            <Image src={store.logoUrl} alt="" fill sizes="96px" className="object-cover" />
+            <Image src={store.logoUrl} alt={`${store.name} logo`} fill sizes="96px" className="object-cover" />
           ) : (
             <StoreArtwork name={store.name} storeType={store.storeType} variant="logo" />
           )}
@@ -137,12 +137,23 @@ export function StoreHeader({ store, className }: StoreHeaderProps) {
                   {address}
                 </span>
               ))}
-            {store.phone && (
-              <a href={`tel:${store.phone}`} className="flex items-center gap-1.5 hover:text-foreground">
+            {(store.contactPhones && store.contactPhones.length > 0
+              ? store.contactPhones
+              : store.phone
+                ? [{ label: "Primary", phone: store.phone }]
+                : []
+            ).map((cp, idx, arr) => (
+              <a
+                key={`${cp.phone}-${idx}`}
+                href={`tel:${cp.phone}`}
+                className="flex items-center gap-1.5 hover:text-foreground"
+              >
                 <Phone className="size-4 shrink-0" />
-                {store.phone}
+                {arr.length > 1 || cp.label.toLowerCase() !== "primary"
+                  ? `${cp.label}: ${cp.phone}`
+                  : cp.phone}
               </a>
-            )}
+            ))}
             {store.email && (
               <a
                 href={`mailto:${store.email}`}

@@ -2,7 +2,7 @@
 
 import { Suspense, useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Banknote, Clock, FileText } from "lucide-react";
+import { Banknote, CalendarClock, Clock, FileText } from "lucide-react";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -14,6 +14,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -36,6 +37,14 @@ import { useHasMounted } from "@/hooks/use-has-mounted";
 import { useAuthStore } from "@/store/auth-store";
 import type { FulfillmentType } from "@/types/order";
 
+const SERVICE_TIME_SLOTS = [
+  "09:00 AM - 11:00 AM",
+  "11:00 AM - 01:00 PM",
+  "02:00 PM - 04:00 PM",
+  "04:00 PM - 06:00 PM",
+  "06:00 PM - 08:00 PM",
+];
+
 function CheckoutContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -47,6 +56,10 @@ function CheckoutContent() {
   const [addressId, setAddressId] = useState<string | undefined>(undefined);
   const [note, setNote] = useState("");
   const [prescriptions, setPrescriptions] = useState<UploadedPrescription[]>([]);
+  const [scheduledDate, setScheduledDate] = useState(() =>
+    new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" })
+  );
+  const [timeSlot, setTimeSlot] = useState(SERVICE_TIME_SLOTS[0]);
 
   const cartQuery = useCart();
   const storeQuery = useStore(storeId);
@@ -122,6 +135,8 @@ function CheckoutContent() {
     );
   }
 
+  const isServiceStore = storeQuery.data?.storeType === "service";
+  const todayIst = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
   const subtotal = storeItems.reduce((sum, item) => sum + item.lineTotal, 0);
   const deliveryFee =
     effectiveFulfillmentType === "delivery" && deliverySettings
@@ -131,7 +146,10 @@ function CheckoutContent() {
           : deliverySettings.deliveryFee ?? 0)
       : 0;
   const estimatedTotal = subtotal + deliveryFee;
-  const isStoreClosed = storeQuery.data?.isOpenNow === false;
+  const isStoreClosed = isServiceStore
+    ? storeQuery.data?.status != null && storeQuery.data.status !== "open"
+    : storeQuery.data?.isOpenNow === false ||
+      (storeQuery.data?.status != null && storeQuery.data.status !== "open");
   const unavailableItems = storeItems.filter((item) => item.unavailableReason);
   const rxItems = storeItems.filter((item) => item.product.requiresPrescription);
   const needsPrescription = rxItems.length > 0;
@@ -141,6 +159,7 @@ function CheckoutContent() {
     unavailableItems.length === 0 &&
     storeItems.every((item) => !item.insufficientStock) &&
     (!needsPrescription || prescriptions.length > 0) &&
+    (!isServiceStore || (Boolean(scheduledDate) && Boolean(timeSlot.trim()))) &&
     (effectiveFulfillmentType === "pickup" || Boolean(addressId));
 
   function handlePlaceOrder() {
@@ -151,6 +170,10 @@ function CheckoutContent() {
         deliveryAddressId: effectiveFulfillmentType === "delivery" ? addressId : undefined,
         customerNote: note || undefined,
         prescriptionKeys: needsPrescription ? prescriptions.map((file) => file.key) : undefined,
+        ...(isServiceStore && {
+          scheduledDate,
+          timeSlot: timeSlot.trim(),
+        }),
       },
       {
         onSuccess: (order) => {
@@ -226,17 +249,21 @@ function CheckoutContent() {
         {!noCommonMethod && (
           <Card>
             <CardHeader>
-              <CardTitle className="text-base">Fulfillment</CardTitle>
+              <CardTitle className="text-base">
+                {isServiceStore ? "Service location" : "Fulfillment"}
+              </CardTitle>
               {storeSupportsDelivery && storeSupportsPickup && !supportsDelivery && (
                 <CardDescription>
-                  Only pickup is available: {pickupOnlyItems.map((item) => item.product.name).join(", ")}{" "}
-                  {pickupOnlyItems.length === 1 ? "is" : "are"} pickup only.
+                  Only {isServiceStore ? "at business location" : "pickup"} is available:{" "}
+                  {pickupOnlyItems.map((item) => item.product.name).join(", ")}{" "}
+                  {pickupOnlyItems.length === 1 ? "is" : "are"} in-shop only.
                 </CardDescription>
               )}
               {storeSupportsDelivery && storeSupportsPickup && !supportsPickup && (
                 <CardDescription>
-                  Only delivery is available: {deliveryOnlyItems.map((item) => item.product.name).join(", ")}{" "}
-                  {deliveryOnlyItems.length === 1 ? "is" : "are"} delivery only.
+                  Only {isServiceStore ? "on-site visit" : "delivery"} is available:{" "}
+                  {deliveryOnlyItems.map((item) => item.product.name).join(", ")}{" "}
+                  {deliveryOnlyItems.length === 1 ? "is" : "are"} home visit only.
                 </CardDescription>
               )}
             </CardHeader>
@@ -252,7 +279,7 @@ function CheckoutContent() {
                     className="flex cursor-pointer items-center gap-3 rounded-lg border p-3 text-sm font-normal has-[[data-state=checked]]:border-primary has-[[data-state=checked]]:bg-primary/5"
                   >
                     <RadioGroupItem id="fulfillment-delivery" value="delivery" />
-                    Home delivery
+                    {isServiceStore ? "Home / On-site visit" : "Home delivery"}
                   </Label>
                 )}
                 {supportsPickup && (
@@ -261,7 +288,7 @@ function CheckoutContent() {
                     className="flex cursor-pointer items-center gap-3 rounded-lg border p-3 text-sm font-normal has-[[data-state=checked]]:border-primary has-[[data-state=checked]]:bg-primary/5"
                   >
                     <RadioGroupItem id="fulfillment-pickup" value="pickup" />
-                    Pickup from store
+                    {isServiceStore ? "Visit business location" : "Pickup from store"}
                   </Label>
                 )}
               </RadioGroup>
@@ -269,10 +296,60 @@ function CheckoutContent() {
           </Card>
         )}
 
+        {isServiceStore && (
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2 text-base">
+                <CalendarClock className="size-4" />
+                Appointment date &amp; time slot
+              </CardTitle>
+              <CardDescription>
+                Choose when you would like this service to be scheduled.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="flex flex-col gap-4">
+              <div className="flex flex-col gap-1.5 sm:max-w-xs">
+                <Label htmlFor="booking-date">Preferred date</Label>
+                <Input
+                  id="booking-date"
+                  type="date"
+                  min={todayIst}
+                  value={scheduledDate}
+                  onChange={(e) => setScheduledDate(e.target.value)}
+                />
+              </div>
+              <div className="flex flex-col gap-2">
+                <Label>Preferred time slot</Label>
+                <div className="flex flex-wrap gap-2">
+                  {SERVICE_TIME_SLOTS.map((slot) => (
+                    <Button
+                      key={slot}
+                      type="button"
+                      size="sm"
+                      variant={timeSlot === slot ? "default" : "outline"}
+                      onClick={() => setTimeSlot(slot)}
+                    >
+                      {slot}
+                    </Button>
+                  ))}
+                </div>
+                <Input
+                  value={timeSlot}
+                  onChange={(e) => setTimeSlot(e.target.value)}
+                  maxLength={40}
+                  placeholder="Or type a custom time window (e.g. 10:30 AM)"
+                />
+              </div>
+            </CardContent>
+          </Card>
+        )}
+
         {effectiveFulfillmentType === "delivery" && (
           <Card>
             <CardHeader>
-              <CardTitle className="text-base">Delivery address</CardTitle>
+              <CardTitle className="text-base">
+                {isServiceStore ? "Service address" : "Delivery address"}
+              </CardTitle>
             </CardHeader>
             <CardContent>
               <AddressPicker value={addressId} onChange={setAddressId} />
@@ -349,7 +426,13 @@ function CheckoutContent() {
               disabled={!canSubmit || createOrder.isPending}
               onClick={handlePlaceOrder}
             >
-              {createOrder.isPending ? "Placing order..." : "Place order"}
+              {createOrder.isPending
+                ? isServiceStore
+                  ? "Confirming booking..."
+                  : "Placing order..."
+                : isServiceStore
+                  ? "Confirm booking"
+                  : "Place order"}
             </Button>
           </CardFooter>
         </Card>

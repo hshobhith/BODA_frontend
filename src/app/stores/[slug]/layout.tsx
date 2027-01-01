@@ -11,6 +11,7 @@ const SCHEMA_TYPE: Record<StoreType, string> = {
   retail: "Store",
   restaurant: "Restaurant",
   pharmacy: "Pharmacy",
+  service: "LocalBusiness",
 };
 
 async function fetchStore(slug: string): Promise<Store | null> {
@@ -88,7 +89,15 @@ export default async function StoreLayout({
     url: `${PUBLIC_APP_URL}${ROUTES.storeDetail(store.slug)}`,
     description: storeDescription(store),
     image: store.bannerUrl || store.logoUrl || undefined,
-    telephone: store.phone || undefined,
+    telephone: store.phone || store.contactPhones?.[0]?.phone || undefined,
+    contactPoint:
+      store.contactPhones && store.contactPhones.length > 0
+        ? store.contactPhones.map((cp) => ({
+            "@type": "ContactPoint",
+            telephone: cp.phone,
+            contactType: cp.label,
+          }))
+        : undefined,
     address: {
       "@type": "PostalAddress",
       streetAddress: store.addressLine || undefined,

@@ -3,6 +3,8 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 
 import type { GeolocationState } from "@/hooks/use-geolocation";
+import type { PaginatedResponse } from "@/types/api";
+import type { Product } from "@/types/product";
 
 import {
   productsApi,
@@ -18,11 +20,15 @@ export const productKeys = {
   detail: (idOrSlug: string) => [...productKeys.all, "detail", idOrSlug] as const,
 };
 
-export function useProducts(filters?: ProductListParams, options?: { enabled?: boolean }) {
+export function useProducts(
+  filters?: ProductListParams,
+  options?: { enabled?: boolean; initialData?: PaginatedResponse<Product> }
+) {
   return useQuery({
     queryKey: productKeys.list(filters),
     queryFn: () => productsApi.list(filters),
     enabled: options?.enabled ?? true,
+    initialData: options?.initialData,
     placeholderData: keepPreviousData,
   });
 }
@@ -36,29 +42,39 @@ export function useProducts(filters?: ProductListParams, options?: { enabled?: b
 export function useNearbyProducts(
   filters: ProductListParams,
   location: GeolocationState,
-  radiusKm: number
+  radiusKm: number,
+  initialData?: PaginatedResponse<Product>
 ) {
   const settled = location.status !== "idle" && location.status !== "loading";
   const near =
     location.status === "success" && location.lat !== null && location.lng !== null
       ? { lat: location.lat, lng: location.lng, radiusKm }
       : {};
-  return useProducts({ ...filters, ...near }, { enabled: settled });
+  return useProducts(
+    { ...filters, ...near },
+    { enabled: settled, initialData: !settled ? initialData : undefined }
+  );
 }
 
-export function useStoreProducts(storeId: string | undefined, params?: StoreProductListParams) {
+export function useStoreProducts(
+  storeId: string | undefined,
+  params?: StoreProductListParams,
+  initialData?: PaginatedResponse<Product>
+) {
   return useQuery({
     queryKey: productKeys.byStore(storeId ?? "", params),
     queryFn: () => productsApi.getByStore(storeId as string, params),
     enabled: Boolean(storeId),
+    initialData,
     placeholderData: keepPreviousData,
   });
 }
 
-export function useProduct(idOrSlug: string | undefined) {
+export function useProduct(idOrSlug: string | undefined, initialData?: Product) {
   return useQuery({
     queryKey: productKeys.detail(idOrSlug ?? ""),
     queryFn: () => productsApi.getByIdOrSlug(idOrSlug as string),
     enabled: Boolean(idOrSlug),
+    initialData,
   });
 }

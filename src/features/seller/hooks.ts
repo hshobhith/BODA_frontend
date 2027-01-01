@@ -15,6 +15,7 @@ import {
   type CreateStorePayload,
   type DeliverySettingsPayload,
   type DuplicateProductPayload,
+  type SellerAnalyticsParams,
   type SellerOrderListParams,
   type SellerProductListParams,
   type UpdateProductPayload,
@@ -44,11 +45,19 @@ export const sellerKeys = {
       [...sellerKeys.all, "products", "list", storeId, params ?? {}] as const,
     detail: (id: string) => [...sellerKeys.all, "products", "detail", id] as const,
     lowStock: (storeId: string) => [...sellerKeys.all, "products", "low-stock", storeId] as const,
+    expiring: (storeId: string, days: number) =>
+      [...sellerKeys.all, "products", "expiring", storeId, days] as const,
+    storeInventoryHistory: (
+      storeId: string,
+      params?: { page?: number; limit?: number; reason?: string }
+    ) => [...sellerKeys.all, "products", "store-inventory-history", storeId, params ?? {}] as const,
     inventoryHistory: (id: string, params?: { page?: number; limit?: number }) =>
       [...sellerKeys.all, "products", "inventory-history", id, params ?? {}] as const,
   },
   orders: {
     list: (params?: SellerOrderListParams) => [...sellerKeys.all, "orders", "list", params ?? {}] as const,
+    analytics: (params?: SellerAnalyticsParams) =>
+      [...sellerKeys.all, "orders", "analytics", params ?? {}] as const,
   },
   whatsappStatus: () => [...sellerKeys.all, "whatsapp", "status"] as const,
   aiStatus: () => [...sellerKeys.all, "ai", "status"] as const,
@@ -194,6 +203,7 @@ export function useUpdateStoreStatus(storeId?: string) {
   return useMutation({
     mutationFn: (payload: UpdateStoreStatusPayload) => sellerStoreApi.updateStatus(payload, storeId),
     onSuccess: (store) => {
+      queryClient.invalidateQueries({ queryKey: sellerKeys.myStores() });
       queryClient.setQueryData(sellerKeys.myStore(storeId), store);
       toast.success(`Store status set to "${store.status?.replace(/_/g, " ")}".`);
     },
@@ -304,6 +314,34 @@ export function useSellerOrders(params?: SellerOrderListParams) {
   return useQuery({
     queryKey: sellerKeys.orders.list(params),
     queryFn: () => sellerOrdersApi.listMine(params),
+    placeholderData: keepPreviousData,
+  });
+}
+
+export function useSellerAnalytics(params?: SellerAnalyticsParams) {
+  return useQuery({
+    queryKey: sellerKeys.orders.analytics(params),
+    queryFn: () => sellerOrdersApi.getAnalytics(params),
+    enabled: Boolean(params?.storeId) || params?.storeId === undefined,
+  });
+}
+
+export function useExpiringProducts(storeId: string | undefined, days = 30) {
+  return useQuery({
+    queryKey: sellerKeys.products.expiring(storeId ?? "", days),
+    queryFn: () => sellerProductsApi.getExpiring(storeId as string, days),
+    enabled: Boolean(storeId),
+  });
+}
+
+export function useStoreInventoryHistory(
+  storeId: string | undefined,
+  params?: { page?: number; limit?: number; reason?: string }
+) {
+  return useQuery({
+    queryKey: sellerKeys.products.storeInventoryHistory(storeId ?? "", params),
+    queryFn: () => sellerProductsApi.getStoreInventoryHistory(storeId as string, params),
+    enabled: Boolean(storeId),
     placeholderData: keepPreviousData,
   });
 }

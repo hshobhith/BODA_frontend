@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Loader2, MessageCircle, Send } from "lucide-react";
 import { toast } from "sonner";
 
@@ -34,12 +34,13 @@ export function StoreRequestDialog({ store }: StoreRequestDialogProps) {
   const [message, setMessage] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
-  useEffect(() => {
-    if (open && user) {
+  function handleOpenChange(nextOpen: boolean) {
+    if (nextOpen && user) {
       setCustomerName((prev) => prev || user.fullName || "");
       setCustomerPhone((prev) => prev || user.phone || "");
     }
-  }, [open, user]);
+    setOpen(nextOpen);
+  }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -72,10 +73,10 @@ export function StoreRequestDialog({ store }: StoreRequestDialogProps) {
   }
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogTrigger asChild>
         <Button type="button" variant="outline" size="sm" className="gap-1.5">
-          <MessageCircle className="size-4 text-emerald-600" />
+          <MessageCircle className="size-4 text-emerald-600 dark:text-emerald-400" />
           Ask / Request store
         </Button>
       </DialogTrigger>

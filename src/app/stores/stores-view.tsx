@@ -14,7 +14,8 @@ import { NoStoresNearby } from "@/features/stores/components/no-stores-nearby";
 import { StoreCard } from "@/features/stores/components/store-card";
 import { useNearbyStores, useSearchStores } from "@/features/stores/hooks";
 import { useGeolocation } from "@/hooks/use-geolocation";
-import { STORE_TYPE_META, type StoreType } from "@/types/store";
+import type { PaginatedResponse } from "@/types/api";
+import { STORE_TYPE_META, type Store, type StoreType } from "@/types/store";
 
 const PAGE_SIZE = 12;
 
@@ -23,14 +24,20 @@ const TYPE_FILTERS: { value: StoreType | null; label: string }[] = [
   { value: "retail", label: "Shops" },
   { value: "restaurant", label: "Restaurants" },
   { value: "pharmacy", label: "Pharmacies" },
+  { value: "service", label: "Services" },
 ];
 
 function parseStoreType(value: string | null): StoreType | undefined {
   return value && value in STORE_TYPE_META ? (value as StoreType) : undefined;
 }
 
+interface StoresViewProps {
+  initialStores?: PaginatedResponse<Store>;
+  initialSignature?: string;
+}
+
 /** Client view for `/stores`: search bar + results grid + pagination. */
-export function StoresView() {
+export function StoresView({ initialStores, initialSignature }: StoresViewProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const q = searchParams.get("q") ?? "";
@@ -40,7 +47,22 @@ export function StoresView() {
   const [queryInput, setQueryInput] = useState(q);
   const geolocation = useGeolocation();
 
-  const searchResults = useSearchStores({ q, storeType, page, limit: PAGE_SIZE });
+  const currentSignature = JSON.stringify({ q, page, storeType });
+  const matchingInitial =
+    initialSignature && currentSignature === initialSignature ? initialStores : undefined;
+
+  const isSearching = q.trim().length > 0;
+  const geoSettledWithoutCoords =
+    geolocation.status === "error" || geolocation.status === "unsupported";
+  const geoPending = geolocation.status === "idle" || geolocation.status === "loading";
+
+  const directoryOrSearch = useSearchStores(
+    { q, storeType, page, limit: PAGE_SIZE },
+    {
+      enabled: isSearching || geoSettledWithoutCoords,
+      initialData: isSearching || !geoSettledWithoutCoords ? matchingInitial : undefined,
+    }
+  );
   const nearbyResults = useNearbyStores(
     {
       lat: geolocation.lat ?? 0,
@@ -50,13 +72,14 @@ export function StoresView() {
       page,
       limit: PAGE_SIZE,
     },
-    { enabled: !q && geolocation.status === "success" }
+    { enabled: !isSearching && geolocation.status === "success" }
   );
 
-  const isSearching = q.length > 0;
-  const activeResult = isSearching ? searchResults : nearbyResults;
-  const showLocationPrompt =
-    !isSearching && (geolocation.status === "error" || geolocation.status === "unsupported");
+  const activeResult =
+    !isSearching && geolocation.status === "success" ? nearbyResults : directoryOrSearch;
+  const displayData =
+    activeResult.data ?? (!isSearching && geoPending ? matchingInitial : undefined);
+  const showLocationPrompt = !isSearching && geoSettledWithoutCoords;
 
   function updateParams(updates: Record<string, string | null>) {
     const params = new URLSearchParams(searchParams.toString());
@@ -115,41 +138,41 @@ export function StoresView() {
         })}
       </div>
 
-      {showLocationPrompt ? (
-        <div className="flex flex-col items-center gap-3 rounded-lg border border-dashed border-border bg-muted/40 py-10 text-center">
-          <MapPin className="size-6 text-muted-foreground" />
-          <p className="max-w-sm text-sm text-muted-foreground">
-            Enable location access to see stores near you, or search by name above.
-          </p>
-          <Button size="sm" variant="outline" onClick={geolocation.request} className="gap-1.5">
+      {showLocationPrompt && (
+        <div className="flex flex-col items-start justify-between gap-3 rounded-lg border border-dashed border-border bg-muted/40 px-4 py-3 sm:flex-row sm:items-center">
+          <div className="flex items-center gap-2 text-sm text-muted-foreground">
+            <MapPin className="size-4 shrink-0" />
+            <span>Enable location access to filter by stores delivering nearest to you.</span>
+          </div>
+          <Button size="sm" variant="outline" onClick={geolocation.request} className="shrink-0 gap-1.5">
             <RefreshCw className="size-3.5" />
             Enable location
           </Button>
         </div>
-      ) : (!isSearching && geolocation.status === "idle") ||
-        (!isSearching && geolocation.status === "loading") ||
-        activeResult.isLoading ? (
+      )}
+
+      {!displayData && (activeResult.isLoading || (!isSearching && geoPending)) ? (
         <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
           {Array.from({ length: PAGE_SIZE }).map((_, i) => (
             <StoreCardSkeleton key={i} />
           ))}
         </div>
-      ) : activeResult.isError ? (
-        isSearching ? (
+      ) : activeResult.isError && !displayData ? (
+        isSearching || geoSettledWithoutCoords ? (
           <p className="text-sm text-destructive">Couldn&apos;t load stores. Please try again.</p>
         ) : (
           <NoStoresNearby onRetry={() => void activeResult.refetch()} />
         )
-      ) : activeResult.data && activeResult.data.data.length > 0 ? (
+      ) : displayData && displayData.data.length > 0 ? (
         <>
           <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
-            {activeResult.data.data.map((store) => (
+            {displayData.data.map((store) => (
               <StoreCard key={store.id} store={store} />
             ))}
           </div>
           <PaginationControls
             page={page}
-            totalPages={activeResult.data.meta.totalPages}
+            totalPages={displayData.meta.totalPages}
             onPageChange={(nextPage) => updateParams({ page: String(nextPage) })}
             className="pt-2"
           />
@@ -162,7 +185,7 @@ export function StoresView() {
         <div className="flex flex-col items-center gap-2 rounded-lg border border-dashed border-border py-12 text-center">
           <p className="text-sm text-muted-foreground">
             No {TYPE_FILTERS.find((filter) => filter.value === storeType)?.label.toLowerCase()} found
-            near you.
+            {geolocation.status === "success" ? " near you" : ""}.
           </p>
         </div>
       ) : (

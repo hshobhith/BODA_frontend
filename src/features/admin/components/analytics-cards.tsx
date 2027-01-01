@@ -31,7 +31,7 @@ function StatCard({
 
 export function AnalyticsCards({ data }: { data: AdminAnalyticsOverview }) {
   return (
-    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
+    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
       <StatCard
         icon={Users}
         label="Users"
@@ -42,7 +42,7 @@ export function AnalyticsCards({ data }: { data: AdminAnalyticsOverview }) {
         icon={Store}
         label="Stores"
         value={data.stores.total}
-        breakdown={`${data.stores.byType?.retail ?? 0} shops · ${data.stores.byType?.restaurant ?? 0} restaurants · ${data.stores.byType?.pharmacy ?? 0} pharmacies · ${data.stores.byApprovalStatus.pending ?? 0} pending`}
+        breakdown={`${data.stores.byType?.retail ?? 0} shops · ${data.stores.byType?.restaurant ?? 0} restaurants · ${data.stores.byType?.pharmacy ?? 0} pharmacies · ${data.stores.byType?.service ?? 0} services · ${data.stores.byApprovalStatus.pending ?? 0} pending`}
       />
       <StatCard
         icon={Package}

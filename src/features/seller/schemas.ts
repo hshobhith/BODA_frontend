@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { emailSchema } from "@/lib/validators/auth";
+import { emailSchema, normalizeClientPhone } from "@/lib/validators/auth";
 
 /**
  * Zod schemas for the seller dashboard's forms.
@@ -27,15 +27,22 @@ export function emptyToUndefined(value: string): number | undefined {
 
 const requiredPhoneSchema = z
   .string()
-  .regex(/^\+?[1-9]\d{7,14}$/, "Enter a valid phone number");
+  .refine(
+    (val) => Boolean(val.trim()) && /^\+[1-9]\d{7,14}$/.test(normalizeClientPhone(val)),
+    "Enter a valid phone number (e.g. +919876543210)"
+  );
+
+export const contactPhoneSchema = z.object({
+  label: z.string().trim().min(1, "Label is required.").max(40, "Max 40 characters."),
+  phone: requiredPhoneSchema,
+});
 
 const optionalWhatsappPhoneSchema = z
   .string()
   .refine(
     (val) => {
-      const cleaned = val.trim().replace(/[\s\-().]/g, "");
-      if (!cleaned) return true;
-      return /^\+?[1-9]\d{7,14}$/.test(cleaned);
+      if (!val.trim()) return true;
+      return /^\+[1-9]\d{7,14}$/.test(normalizeClientPhone(val));
     },
     "Enter a valid WhatsApp number (e.g. +919876543210)"
   )
@@ -62,11 +69,22 @@ export const storeSchema = z.object({
   logoUrl: z.string().optional(),
   bannerUrl: z.string().optional(),
   description: z.string().optional(),
-  storeType: z.enum(["retail", "restaurant", "pharmacy"]),
+  storeType: z.enum(["retail", "restaurant", "pharmacy", "service"]),
   businessType: z.string().min(1, "Business type is required."),
   gstNumber: z.string().optional(),
   licenseInfo: z.string().optional(),
-  phone: requiredPhoneSchema,
+  phone: requiredPhoneSchema.optional().or(z.literal("")),
+  contactPhones: z
+    .array(contactPhoneSchema)
+    .min(1, "At least one store phone number is required.")
+    .max(10, "Maximum 10 contact numbers allowed.")
+    .refine(
+      (list) => {
+        const normalized = list.map((item) => normalizeClientPhone(item.phone));
+        return new Set(normalized).size === normalized.length;
+      },
+      { message: "Duplicate phone numbers are not allowed." }
+    ),
   whatsappNumber: optionalWhatsappPhoneSchema,
   email: emailSchema,
   addressLine: z.string().min(3, "Address is required."),
@@ -87,7 +105,7 @@ export const storeSchema = z.object({
     "country",
     "global",
   ]),
-}).refine((store) => store.storeType === "retail" || !!store.licenseInfo?.trim(), {
+}).refine((store) => ["retail", "service"].includes(store.storeType) || !!store.licenseInfo?.trim(), {
   message: "A licence number is required for this store type.",
   path: ["licenseInfo"],
 });
@@ -155,6 +173,7 @@ export const PRODUCT_DELIVERY_TYPE_OPTIONS = [
 ] as const;
 
 export const productVariantSchema = z.object({
+  variantId: z.string().optional(),
   name: z.string().min(1, "Variant name is required."),
   sku: z.string().optional(),
   priceDelta: z.number(),
@@ -205,6 +224,9 @@ export const productSchema = z.object({
   brand: z.string().optional(),
   price: z.number().min(0, "Price must be 0 or more."),
   discountPrice: z.number().optional(),
+  taxRate: z.number().min(0, "Tax rate must be 0–100.").max(100, "Max 100%.").optional(),
+  hsnCode: z.string().max(16, "Max 16 characters.").optional(),
+  costPrice: z.number().min(0, "Cost must be 0 or more.").optional(),
   stockQuantity: z.number().min(0, "Stock must be 0 or more."),
   lowStockThreshold: z.number().optional(),
   trackInventory: z.boolean(),
@@ -225,6 +247,9 @@ export const productSchema = z.object({
   requiresPrescription: z.boolean(),
   composition: z.string().optional(),
   expiryDate: z.string().optional(),
+  // Service business
+  durationMins: z.number().min(0, "Duration must be 0 or more.").max(1440).optional(),
+  priceUnit: z.string().max(40, "Max 40 characters.").optional(),
 });
 export type ProductFormValues = z.infer<typeof productSchema>;
 
@@ -239,6 +264,9 @@ export const posSaleSchema = z.object({
   items: z.array(posSaleItemSchema).min(1, "Add at least one item."),
   guestName: z.string().optional(),
   guestPhone: z.string().optional(),
+  discount: z.number().min(0, "Discount cannot be negative.").optional(),
+  paymentMethod: z.enum(["cash", "upi", "card"]),
+  applyProductTax: z.boolean(),
   note: z.string().optional(),
 });
 export type PosSaleFormValues = z.infer<typeof posSaleSchema>;
@@ -247,5 +275,6 @@ export const stockAdjustSchema = z.object({
   variantId: z.string().optional(),
   changeQty: z.number().refine((n) => n !== 0, "Enter a non-zero quantity change."),
   reason: z.string().min(1, "Give a reason for this adjustment."),
+  note: z.string().max(255).optional(),
 });
 export type StockAdjustFormValues = z.infer<typeof stockAdjustSchema>;

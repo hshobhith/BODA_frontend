@@ -27,7 +27,7 @@ export function StoreTypeField({
       <RadioGroup
         value={value}
         onValueChange={(next) => onChange(next as StoreType)}
-        className="grid grid-cols-1 gap-3 sm:grid-cols-3"
+        className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4"
       >
         {STORE_TYPES.map((type) => (
           <FieldLabel key={type} htmlFor={`storeType-${type}`}>

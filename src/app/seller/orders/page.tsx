@@ -19,6 +19,8 @@ const STATUS_TABS: { value: OrderStatus | "all"; label: string }[] = [
   { value: "out_for_delivery", label: "Out for delivery" },
   { value: "delivered", label: "Delivered" },
   { value: "cancelled", label: "Cancelled" },
+  { value: "returned", label: "Returned" },
+  { value: "refunded", label: "Refunded" },
 ];
 
 export default function SellerOrdersPage() {
@@ -35,16 +37,16 @@ export default function SellerOrdersPage() {
             Track and update orders placed with your store.
           </p>
         </div>
-        <Button variant="outline" onClick={() => setPosDialogOpen(true)}>
+        <Button variant="outline" className="w-full sm:w-auto" onClick={() => setPosDialogOpen(true)}>
           <Plus className="size-4" />
           Record offline sale
         </Button>
       </div>
 
       <Tabs value={status} onValueChange={(value) => setStatus(value as OrderStatus | "all")}>
-        <TabsList className="flex-wrap">
+        <TabsList className="h-auto w-full flex-wrap justify-start gap-1 p-1">
           {STATUS_TABS.map((tab) => (
-            <TabsTrigger key={tab.value} value={tab.value}>
+            <TabsTrigger key={tab.value} value={tab.value} className="flex-none px-2.5">
               {tab.label}
             </TabsTrigger>
           ))}

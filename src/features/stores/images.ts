@@ -32,4 +32,5 @@ export const STORE_TYPE_SHORT_LABEL: Record<StoreType, string> = {
   retail: "Shop",
   restaurant: "Restaurant",
   pharmacy: "Pharmacy",
+  service: "Service",
 };

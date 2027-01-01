@@ -1,354 +1,187 @@
-"use client";
+import type { Metadata } from "next";
 
-import { useMemo, useState } from "react";
-import Link from "next/link";
-import { useParams, useRouter } from "next/navigation";
-import {
-  CalendarClock,
-  Clock,
-  Heart,
-  Minus,
-  Plus,
-  RotateCcw,
-  ShoppingCart,
-  Store as StoreIcon,
-  Truck,
-} from "lucide-react";
-import { toast } from "sonner";
-
-import { RatingStars } from "@/components/shared/rating-stars";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { APP_NAME, PUBLIC_APP_URL } from "@/constants/config";
 import { ROUTES } from "@/constants/routes";
-import { useAddToCart } from "@/features/cart/hooks";
-import {
-  addonSelectionError,
-  addonSelectionTotal,
-  tracksStock,
-  unavailableLabel,
-  type AddonSelection,
-} from "@/features/products/availability";
-import { AddonSelector } from "@/features/products/components/addon-selector";
-import { FoodTypeMark, PrescriptionBadge } from "@/features/products/components/product-badges";
-import { DELIVERY_TYPE_LABEL, effectiveDeliveryType } from "@/features/products/delivery";
-import { ProductGallery } from "@/features/products/components/product-gallery";
-import { ProductReviews } from "@/features/products/components/product-reviews";
-import { useProduct } from "@/features/products/hooks";
-import { useToggleWishlist, useWishlistCheck } from "@/features/wishlist/hooks";
-import { cn } from "@/lib/utils";
-import { useAuthStore } from "@/store/auth-store";
+import { tracksStock } from "@/features/products/availability";
+import { fetchPublicProduct } from "@/lib/server-api";
+import type { Product } from "@/types/product";
+import { ProductDetailClient } from "./product-detail-client";
 
-function StockBadge({ quantity, unavailable }: { quantity: number; unavailable: string | null }) {
-  if (unavailable) {
-    return <Badge variant="destructive">{unavailable}</Badge>;
-  }
-  if (!Number.isFinite(quantity)) {
-    return (
-      <Badge variant="secondary" className="bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">
-        Available
-      </Badge>
-    );
-  }
-  if (quantity <= 5) {
-    return (
-      <Badge variant="secondary" className="bg-amber-500/15 text-amber-600 dark:text-amber-400">
-        Only {quantity} left
-      </Badge>
-    );
-  }
-  return (
-    <Badge variant="secondary" className="bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">
-      In stock
-    </Badge>
-  );
+interface ProductPageProps {
+  params: Promise<{ slug: string; productId: string }>;
 }
 
-function ProductDetailSkeleton() {
-  return (
-    <div className="mx-auto grid w-full max-w-6xl grid-cols-1 gap-8 px-4 py-8 sm:px-6 lg:grid-cols-2 lg:px-8">
-      <Skeleton className="aspect-square w-full rounded-lg" />
-      <div className="flex flex-col gap-3">
-        <Skeleton className="h-4 w-24" />
-        <Skeleton className="h-8 w-3/4" />
-        <Skeleton className="h-6 w-32" />
-        <Skeleton className="h-24 w-full" />
-      </div>
-    </div>
-  );
-}
-
-export default function ProductDetailPage() {
-  const params = useParams<{ slug: string; productId: string }>();
-  const router = useRouter();
-  const [quantity, setQuantity] = useState(1);
-  const [selectedVariantId, setSelectedVariantId] = useState<string | undefined>(undefined);
-  const [addonSelection, setAddonSelection] = useState<AddonSelection>({});
-
-  const productQuery = useProduct(params.productId);
-  const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
-
-  const product = productQuery.data;
-  const selectedVariant = useMemo(
-    () => product?.variants?.find((v) => v.id === selectedVariantId),
-    [product, selectedVariantId]
-  );
-
-  const wishlistCheck = useWishlistCheck("product", product?.id);
-  const toggleWishlist = useToggleWishlist("product", product?.id ?? "");
-  const wishlisted = wishlistCheck.data?.wishlisted ?? false;
-  const addToCart = useAddToCart();
-
-  if (productQuery.isLoading) {
-    return <ProductDetailSkeleton />;
-  }
-
-  if (productQuery.isError || !product) {
-    return (
-      <div className="mx-auto flex w-full max-w-6xl flex-col items-center gap-3 px-4 py-16 text-center">
-        <h1 className="text-xl font-semibold text-foreground">Product not found</h1>
-        <p className="text-sm text-muted-foreground">
-          This product may have been removed or the link is incorrect.
-        </p>
-        <Button asChild size="sm">
-          <Link href={ROUTES.storeDetail(params.slug)}>Back to store</Link>
-        </Button>
-      </div>
-    );
-  }
-
-  const addonGroups = product.addonGroups ?? [];
-  const isTracked = tracksStock(product);
-  // Untracked (made-to-order) products have no stock limit.
-  const stock = isTracked ? (selectedVariant?.stockQuantity ?? product.stockQuantity) : Infinity;
-  const unavailable = unavailableLabel(product, stock);
-  const addonError = addonSelectionError(addonGroups, addonSelection);
-
+function summarizeProduct(product: Product): string {
   const effectivePrice =
-    (typeof product.discountPrice === "number" && product.discountPrice < product.price
+    typeof product.discountPrice === "number" && product.discountPrice < product.price
       ? product.discountPrice
-      : product.price) +
-    (selectedVariant?.priceDelta ?? 0) +
-    addonSelectionTotal(addonGroups, addonSelection);
-  const hasDiscount =
-    typeof product.discountPrice === "number" && product.discountPrice < product.price;
+      : product.price;
+  const priceText = `₹${effectivePrice.toLocaleString("en-IN")}`;
+  const storePlace = product.store?.city ? ` in ${product.store.city}` : "";
+  const rawDesc = product.description?.trim().replace(/\s+/g, " ");
+  if (rawDesc) {
+    const combined = `${rawDesc} — ${priceText} at ${product.store?.name ?? APP_NAME}${storePlace}.`;
+    return combined.length > 160 ? `${combined.slice(0, 157)}...` : combined;
+  }
+  return `Buy ${product.name} at ${priceText} from ${product.store?.name ?? APP_NAME}${storePlace} on ${APP_NAME}.`;
+}
 
-  function handleAddToCart() {
-    if (!isAuthenticated) {
-      toast.error("Log in to add items to your cart.", {
-        action: { label: "Log in", onClick: () => router.push(ROUTES.login) },
-      });
-      return;
-    }
-    if (addonError) {
-      toast.error(addonError);
-      return;
-    }
-    addToCart.mutate({
-      productId: product!.id,
-      variantId: selectedVariant?.id,
-      addonOptionIds: Object.values(addonSelection).flat(),
-      quantity,
-    });
+function buildProductJsonLd(product: Product, canonicalUrl: string, storeUrl: string) {
+  const effectivePrice =
+    typeof product.discountPrice === "number" && product.discountPrice < product.price
+      ? product.discountPrice
+      : product.price;
+  const sortedImages = [...(product.images ?? [])]
+    .sort((a, b) => a.sortOrder - b.sortOrder)
+    .map((img) => img.url);
+  const inStock =
+    product.status === "active" &&
+    (!tracksStock(product) ||
+      product.stockQuantity > 0 ||
+      Boolean(product.variants?.some((v) => v.stockQuantity > 0)));
+
+  return {
+    "@context": "https://schema.org",
+    "@type": "Product",
+    name: product.name,
+    description: summarizeProduct(product),
+    image: sortedImages.length > 0 ? sortedImages : [`${PUBLIC_APP_URL}/brand/boda-og.png`],
+    sku: product.sku || product.id,
+    url: canonicalUrl,
+    ...(product.brand ? { brand: { "@type": "Brand", name: product.brand } } : {}),
+    ...(product.category?.name ? { category: product.category.name } : {}),
+    offers: {
+      "@type": "Offer",
+      url: canonicalUrl,
+      priceCurrency: "INR",
+      price: effectivePrice.toFixed(2),
+      availability: inStock
+        ? "https://schema.org/InStock"
+        : "https://schema.org/OutOfStock",
+      seller: {
+        "@type": "Organization",
+        name: product.store?.name || APP_NAME,
+        url: storeUrl,
+      },
+    },
+    ...(product.reviewCount && product.reviewCount > 0 && product.avgRating
+      ? {
+          aggregateRating: {
+            "@type": "AggregateRating",
+            ratingValue: Number(product.avgRating).toFixed(1),
+            reviewCount: product.reviewCount,
+          },
+        }
+      : {}),
+  };
+}
+
+export async function generateMetadata({ params }: ProductPageProps): Promise<Metadata> {
+  const { slug, productId } = await params;
+  const product = await fetchPublicProduct(productId);
+  if (!product) {
+    return {
+      title: "Product not found",
+      robots: { index: false, follow: false },
+    };
   }
 
-  function handleWishlistClick() {
-    if (!isAuthenticated) {
-      toast.error("Log in to save items to your wishlist.", {
-        action: { label: "Log in", onClick: () => router.push(ROUTES.login) },
-      });
-      return;
-    }
-    toggleWishlist.mutate(wishlisted);
-  }
+  const storeSlug = product.store?.slug || slug;
+  const canonicalPath = ROUTES.storeProductDetail(storeSlug, product.slug || product.id);
+  const citySuffix = product.store?.city ? ` in ${product.store.city}` : "";
+  const title = `${product.name}${product.store?.name ? ` - ${product.store.name}` : ""}${citySuffix}`;
+  const description = summarizeProduct(product);
+  const primaryImage =
+    [...(product.images ?? [])].sort((a, b) => a.sortOrder - b.sortOrder)[0]?.url ||
+    product.store?.logoUrl ||
+    "/brand/boda-og.png";
+
+  return {
+    title,
+    description,
+    keywords: [
+      product.name,
+      product.brand,
+      product.category?.name,
+      product.store?.name,
+      product.store?.city,
+      APP_NAME,
+    ].filter((v): v is string => Boolean(v)),
+    alternates: { canonical: canonicalPath },
+    openGraph: {
+      type: "website",
+      url: canonicalPath,
+      title: `${title} | ${APP_NAME}`,
+      description,
+      images: [{ url: primaryImage, alt: product.name }],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: `${title} | ${APP_NAME}`,
+      description,
+      images: [primaryImage],
+    },
+  };
+}
+
+export default async function ProductDetailPage({ params }: ProductPageProps) {
+  const { slug, productId } = await params;
+  const product = await fetchPublicProduct(productId);
+
+  const storeSlug = product?.store?.slug || slug;
+  const canonicalPath = product
+    ? ROUTES.storeProductDetail(storeSlug, product.slug || product.id)
+    : ROUTES.storeProductDetail(slug, productId);
+  const canonicalUrl = `${PUBLIC_APP_URL}${canonicalPath}`;
+  const storeUrl = `${PUBLIC_APP_URL}${ROUTES.storeDetail(storeSlug)}`;
+
+  const breadcrumbJsonLd = product
+    ? {
+        "@context": "https://schema.org",
+        "@type": "BreadcrumbList",
+        itemListElement: [
+          { "@type": "ListItem", position: 1, name: "Home", item: PUBLIC_APP_URL },
+          {
+            "@type": "ListItem",
+            position: 2,
+            name: product.store?.name || storeSlug,
+            item: storeUrl,
+          },
+          {
+            "@type": "ListItem",
+            position: 3,
+            name: product.name,
+            item: canonicalUrl,
+          },
+        ],
+      }
+    : null;
 
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-10 px-4 py-8 sm:px-6 lg:px-8">
-      <div className="grid grid-cols-1 gap-8 lg:grid-cols-2">
-        <ProductGallery images={product.images} productName={product.name} />
-
-        <div className="flex flex-col gap-4">
-          <div className="flex flex-col gap-1">
-            <Link
-              href={ROUTES.storeDetail(product.store.slug)}
-              className="flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
-            >
-              <StoreIcon className="size-3.5" />
-              {product.store.name}
-            </Link>
-            <h1 className="flex items-center gap-2 text-2xl font-bold tracking-tight text-foreground">
-              {product.foodType && <FoodTypeMark foodType={product.foodType} />}
-              {product.name}
-            </h1>
-            {product.brand && <p className="text-sm text-muted-foreground">by {product.brand}</p>}
-            {product.composition && (
-              <p className="text-sm text-muted-foreground">Contains: {product.composition}</p>
-            )}
-          </div>
-
-          {product.requiresPrescription && (
-            <div className="flex flex-col gap-1">
-              <PrescriptionBadge className="w-fit" />
-              <p className="text-xs text-muted-foreground">
-                You&apos;ll upload a prescription at checkout. The pharmacy checks it before
-                accepting your order.
-              </p>
-            </div>
-          )}
-
-          <RatingStars rating={product.avgRating ?? 0} reviewCount={product.reviewCount} size="md" />
-
-          <div className="flex items-center gap-3">
-            <span className="text-2xl font-bold text-foreground">
-              ₹{effectivePrice.toLocaleString()}
-            </span>
-            {hasDiscount && (
-              <span className="text-base text-muted-foreground line-through">
-                ₹{product.price.toLocaleString()}
-              </span>
-            )}
-            <StockBadge quantity={stock} unavailable={unavailable} />
-          </div>
-
-          {product.variants && product.variants.length > 0 && (
-            <div className="flex flex-col gap-1.5">
-              <span className="text-sm font-medium text-foreground">Variant</span>
-              <Select value={selectedVariantId} onValueChange={setSelectedVariantId}>
-                <SelectTrigger className="w-full sm:w-64">
-                  <SelectValue placeholder="Choose a variant" />
-                </SelectTrigger>
-                <SelectContent>
-                  {product.variants.map((variant) => (
-                    <SelectItem
-                      key={variant.id}
-                      value={variant.id}
-                      disabled={isTracked && variant.stockQuantity <= 0}
-                    >
-                      {variant.name}
-                      {variant.priceDelta ? ` (+₹${variant.priceDelta.toLocaleString()})` : ""}
-                      {isTracked && variant.stockQuantity <= 0 ? " (out of stock)" : ""}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-          )}
-
-          {addonGroups.length > 0 && (
-            <AddonSelector groups={addonGroups} value={addonSelection} onChange={setAddonSelection} />
-          )}
-
-          <div className="flex flex-col gap-1.5">
-            <span className="text-sm font-medium text-foreground">Quantity</span>
-            <div className="flex w-fit items-center rounded-md border border-input">
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                className="rounded-r-none"
-                disabled={quantity <= 1}
-                onClick={() => setQuantity((q) => Math.max(1, q - 1))}
-                aria-label="Decrease quantity"
-              >
-                <Minus className="size-4" />
-              </Button>
-              <span className="w-10 text-center text-sm font-medium tabular-nums">{quantity}</span>
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                className="rounded-l-none"
-                onClick={() => setQuantity((q) => q + 1)}
-                aria-label="Increase quantity"
-              >
-                <Plus className="size-4" />
-              </Button>
-            </div>
-          </div>
-
-          <div className="flex gap-2 pt-1">
-            <Button
-              className="flex-1 gap-2"
-              size="lg"
-              disabled={!!unavailable || addToCart.isPending}
-              onClick={handleAddToCart}
-            >
-              <ShoppingCart className="size-4" />
-              {unavailable ?? "Add to cart"}
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              size="lg"
-              className="gap-2"
-              disabled={toggleWishlist.isPending}
-              onClick={handleWishlistClick}
-              aria-pressed={wishlisted}
-            >
-              <Heart className={cn("size-4", wishlisted && "fill-destructive text-destructive")} />
-              {wishlisted ? "Saved" : "Save"}
-            </Button>
-          </div>
-
-          <div className="mt-2 flex flex-col gap-2 rounded-lg border border-border p-4 text-sm text-muted-foreground">
-            {!!product.preparationTimeMins && (
-              <span className="flex items-center gap-2">
-                <Clock className="size-4 shrink-0" />
-                Ready in about {product.preparationTimeMins} min
-              </span>
-            )}
-            {product.expiryDate && (
-              <span className="flex items-center gap-2">
-                <CalendarClock className="size-4 shrink-0" />
-                Expires{" "}
-                {new Date(`${product.expiryDate}T00:00:00`).toLocaleDateString(undefined, {
-                  day: "numeric",
-                  month: "short",
-                  year: "numeric",
-                })}
-              </span>
-            )}
-            {product.store.deliverySettings && (
-              <span className="flex items-center gap-2">
-                <Truck className="size-4 shrink-0" />
-                {
-                  DELIVERY_TYPE_LABEL[
-                    effectiveDeliveryType(product.store.deliverySettings.mode, product.deliveryType)
-                  ]
-                }
-              </span>
-            )}
-            {product.returnPolicy && (
-              <span className="flex items-center gap-2">
-                <RotateCcw className="size-4 shrink-0" />
-                {product.returnPolicy}
-              </span>
-            )}
-          </div>
-
-          {product.description && (
-            <div className="flex flex-col gap-1.5 pt-2">
-              <h2 className="text-sm font-semibold text-foreground">Description</h2>
-              <p className="text-sm whitespace-pre-line text-muted-foreground">
-                {product.description}
-              </p>
-            </div>
-          )}
-        </div>
-      </div>
-
-      <ProductReviews
-        productId={product.id}
-        avgRating={product.avgRating}
-        reviewCount={product.reviewCount}
+    <>
+      {product && (
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify(
+              buildProductJsonLd(product, canonicalUrl, storeUrl)
+            ).replace(/</g, "\\u003c"),
+          }}
+        />
+      )}
+      {breadcrumbJsonLd && (
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify(breadcrumbJsonLd).replace(/</g, "\\u003c"),
+          }}
+        />
+      )}
+      <ProductDetailClient
+        slug={slug}
+        productId={productId}
+        initialProduct={product ?? undefined}
       />
-    </div>
+    </>
   );
 }

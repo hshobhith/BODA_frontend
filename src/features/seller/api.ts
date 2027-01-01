@@ -1,7 +1,13 @@
 import { API_BASE_URL } from "@/constants/config";
 import { apiClient } from "@/services/api-client";
 import type { PaginatedResponse } from "@/types/api";
-import type { CreatePosSalePayload, Order, OrderStatus } from "@/types/order";
+import type {
+  CreatePosSalePayload,
+  Order,
+  OrderChannel,
+  OrderStatus,
+  SellerSalesAnalytics,
+} from "@/types/order";
 import type {
   FoodType,
   Product,
@@ -10,6 +16,7 @@ import type {
   ProductVideo,
 } from "@/types/product";
 import type {
+  StoreContactPhone,
   StoreDeliveryMode,
   StoreDeliverySpeed,
   StoreStatus,
@@ -36,6 +43,7 @@ export interface CreateStorePayload {
   gstNumber?: string;
   licenseInfo?: string;
   phone: string;
+  contactPhones?: StoreContactPhone[];
   whatsappNumber?: string;
   email: string;
   addressLine: string;
@@ -216,6 +224,7 @@ export interface ProductImageInput {
 }
 
 export interface ProductVariantInput {
+  id?: string;
   name: string;
   sku?: string;
   priceDelta: number;
@@ -231,6 +240,9 @@ export interface CreateProductPayload {
   brand?: string;
   price: number;
   discountPrice?: number;
+  taxRate?: number;
+  hsnCode?: string;
+  costPrice?: number;
   stockQuantity: number;
   lowStockThreshold?: number;
   weight?: number;
@@ -250,6 +262,8 @@ export interface CreateProductPayload {
   requiresPrescription?: boolean;
   composition?: string | null;
   expiryDate?: string | null;
+  durationMins?: number | null;
+  priceUnit?: string | null;
 }
 
 export interface ProductAddonGroupInput {
@@ -291,6 +305,7 @@ export interface AdjustStockPayload {
   variantId?: string;
   changeQty: number;
   reason: string;
+  note?: string;
 }
 
 export interface DuplicateProductPayload {
@@ -384,7 +399,11 @@ export interface InventoryHistoryEntry {
   reason: string;
   previousQty?: number;
   newQty?: number;
+  actorId?: string | null;
+  note?: string | null;
   createdAt: string;
+  product?: { id: string; name: string; sku?: string | null } | null;
+  variant?: { id: string; name: string } | null;
   changedBy?: { id: string; fullName: string } | null;
 }
 
@@ -475,6 +494,21 @@ export const sellerProductsApi = {
   getLowStock: (storeId: string) =>
     apiClient.get<Product[]>(`/products/store/${storeId}/low-stock`).then((r) => r.data),
 
+  getExpiring: (storeId: string, days = 30) =>
+    apiClient
+      .get<Product[]>(`/products/store/${storeId}/expiring`, { params: { days } })
+      .then((r) => r.data),
+
+  getStoreInventoryHistory: (
+    storeId: string,
+    params?: { page?: number; limit?: number; reason?: string }
+  ) =>
+    apiClient
+      .get<PaginatedResponse<InventoryHistoryEntry>>(`/products/store/${storeId}/inventory-history`, {
+        params,
+      })
+      .then((r) => r.data),
+
   getInventoryHistory: (id: string, params?: { page?: number; limit?: number }) =>
     apiClient
       .get<PaginatedResponse<InventoryHistoryEntry>>(`/products/${id}/inventory-history`, {
@@ -485,10 +519,21 @@ export const sellerProductsApi = {
 
 export interface SellerOrderListParams {
   status?: OrderStatus;
+  channel?: OrderChannel;
+  from?: string;
+  to?: string;
+  search?: string;
   page?: number;
   limit?: number;
   /** Narrows to one owned store; omitted, orders from every owned store are returned. */
   storeId?: string;
+}
+
+export interface SellerAnalyticsParams {
+  storeId?: string;
+  months?: number;
+  from?: string;
+  to?: string;
 }
 
 export const sellerOrdersApi = {
@@ -496,6 +541,26 @@ export const sellerOrdersApi = {
     apiClient
       .get<PaginatedResponse<Order>>("/orders/seller/mine", { params })
       .then((r) => r.data),
+
+  getAnalytics: (params?: SellerAnalyticsParams) =>
+    apiClient
+      .get<SellerSalesAnalytics>("/orders/seller/analytics", { params })
+      .then((r) => r.data),
+
+  exportCsv: async (params?: SellerOrderListParams) => {
+    const response = await apiClient.get<Blob>("/orders/seller/export.csv", {
+      params,
+      responseType: "blob",
+    });
+    const url = URL.createObjectURL(response.data);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `boda-sales-${new Date().toISOString().slice(0, 10)}.csv`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+  },
 
   /** Records an in-person sale — creates a real (already delivered/paid) order. */
   createPosSale: (storeId: string, payload: CreatePosSalePayload) =>

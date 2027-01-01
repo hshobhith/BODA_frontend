@@ -70,7 +70,7 @@ export function ProductCard({ product, className }: ProductCardProps) {
 
   return (
     <Link href={href} className={cn("group block", className)}>
-      <Card className="h-full overflow-hidden transition-shadow group-hover:shadow-md">
+      <Card className="h-full gap-3 overflow-hidden py-0 transition-shadow group-hover:shadow-md">
         <div className="relative aspect-square w-full overflow-hidden bg-muted">
           {primaryImage ? (
             <Image

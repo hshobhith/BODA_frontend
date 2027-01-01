@@ -186,8 +186,11 @@ export function UserTable() {
             <AlertDialogCancel>Cancel</AlertDialogCancel>
             <AlertDialogAction
               onClick={() => {
-                if (pendingDelete) remove.mutate(pendingDelete.id);
-                setPendingDelete(null);
+                if (pendingDelete) {
+                  remove.mutate(pendingDelete.id, {
+                    onSuccess: () => setPendingDelete(null),
+                  });
+                }
               }}
             >
               Delete
@@ -213,9 +216,11 @@ export function UserTable() {
             <AlertDialogAction
               onClick={() => {
                 if (pendingRoleChange) {
-                  changeRole.mutate({ id: pendingRoleChange.user.id, role: pendingRoleChange.role });
+                  changeRole.mutate(
+                    { id: pendingRoleChange.user.id, role: pendingRoleChange.role },
+                    { onSuccess: () => setPendingRoleChange(null) }
+                  );
                 }
-                setPendingRoleChange(null);
               }}
             >
               Make admin

@@ -19,7 +19,9 @@ import { Textarea } from "@/components/ui/textarea";
 import type { CreateStorePayload } from "../api";
 import { useCreateStore } from "../hooks";
 import { STORE_VISIBILITY_OPTIONS, storeSchema, type StoreFormValues } from "../schemas";
+import { normalizeClientPhone } from "@/lib/validators/auth";
 import { STORE_TYPE_META, type Store } from "@/types/store";
+import { ContactPhonesField } from "./contact-phones-field";
 import { StoreLocationSection, useStoreLocation } from "./store-location-section";
 import { StoreTypeField } from "./store-type-field";
 
@@ -66,6 +68,7 @@ export function StoreOnboardingForm({
       gstNumber: "",
       licenseInfo: "",
       phone: "",
+      contactPhones: [{ label: "Primary", phone: "" }],
       whatsappNumber: "",
       email: "",
       addressLine: "",
@@ -84,9 +87,17 @@ export function StoreOnboardingForm({
   const licenceLabel = STORE_TYPE_META[storeType].licenceLabel;
 
   function onSubmit(values: StoreFormValues) {
+    const normalizedPhones = values.contactPhones.map((entry) => ({
+      label: entry.label.trim(),
+      phone: normalizeClientPhone(entry.phone),
+    }));
     const payload: CreateStorePayload = {
       ...values,
-      whatsappNumber: values.whatsappNumber?.trim() || undefined,
+      phone: normalizedPhones[0]?.phone || normalizeClientPhone(values.phone || ""),
+      contactPhones: normalizedPhones,
+      whatsappNumber: values.whatsappNumber?.trim()
+        ? normalizeClientPhone(values.whatsappNumber)
+        : undefined,
       description: values.description || undefined,
       gstNumber: values.gstNumber || undefined,
       licenseInfo: values.licenseInfo || undefined,
@@ -149,7 +160,9 @@ export function StoreOnboardingForm({
                   ? "e.g. South Indian, Bakery, Cloud kitchen"
                   : storeType === "pharmacy"
                     ? "e.g. Chemist, Medical store"
-                    : "e.g. Grocery, Electronics"
+                    : storeType === "service"
+                      ? "e.g. Salon, AC Repair, Dental Clinic, Tutoring"
+                      : "e.g. Grocery, Electronics"
               }
               {...form.register("businessType")}
             />
@@ -193,29 +206,25 @@ export function StoreOnboardingForm({
           </Field>
         </div>
 
+        <ContactPhonesField form={form} />
+
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field data-invalid={!!form.formState.errors.phone}>
-            <FieldLabel htmlFor="phone">Phone</FieldLabel>
-            <Input id="phone" type="tel" {...form.register("phone")} />
-            <FieldError errors={[form.formState.errors.phone]} />
-          </Field>
           <Field data-invalid={!!form.formState.errors.email}>
             <FieldLabel htmlFor="email">Email</FieldLabel>
             <Input id="email" type="email" {...form.register("email")} />
             <FieldError errors={[form.formState.errors.email]} />
           </Field>
+          <Field data-invalid={!!form.formState.errors.whatsappNumber}>
+            <FieldLabel htmlFor="whatsappNumber">WhatsApp number (optional — for order & request alerts)</FieldLabel>
+            <Input
+              id="whatsappNumber"
+              type="tel"
+              placeholder="+919876543210"
+              {...form.register("whatsappNumber")}
+            />
+            <FieldError errors={[form.formState.errors.whatsappNumber]} />
+          </Field>
         </div>
-
-        <Field data-invalid={!!form.formState.errors.whatsappNumber}>
-          <FieldLabel htmlFor="whatsappNumber">WhatsApp number (optional — for order & request alerts)</FieldLabel>
-          <Input
-            id="whatsappNumber"
-            type="tel"
-            placeholder="+919876543210"
-            {...form.register("whatsappNumber")}
-          />
-          <FieldError errors={[form.formState.errors.whatsappNumber]} />
-        </Field>
 
         <Button type="submit" disabled={pending} className="w-full">
           {pending && <Loader2 className="size-4 animate-spin" />}

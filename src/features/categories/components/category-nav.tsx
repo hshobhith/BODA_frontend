@@ -46,7 +46,7 @@ export function CategoryNav({ categories, activeCategoryId, className }: Categor
               {imageUrl ? (
                 <Image
                   src={imageUrl}
-                  alt=""
+                  alt={category.name}
                   width={48}
                   height={48}
                   className="size-full object-cover"

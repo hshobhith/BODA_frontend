@@ -22,7 +22,7 @@ interface FetchState {
 
 const POSITION_OPTIONS: PositionOptions = {
   enableHighAccuracy: false,
-  timeout: 10_000,
+  timeout: 4_000,
   maximumAge: 5 * 60_000,
 };
 

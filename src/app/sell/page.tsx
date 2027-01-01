@@ -30,7 +30,7 @@ export const metadata: Metadata = {
   title: {
     absolute: `Create Your Free Online Store — Sell Online with No Commission | ${APP_NAME}`,
   },
-  description: `Build your free online shop in minutes with ${APP_NAME}: your own store website link and QR code, product catalog, orders and delivery — no sign-up fee, no monthly charges, no commission. For shops, restaurants and pharmacies.`,
+  description: `Build your free online shop in minutes with ${APP_NAME}: your own store website link and QR code, product catalog, orders and delivery — no sign-up fee, no monthly charges, no commission. For shops, restaurants, pharmacies and service businesses.`,
   keywords: [
     "free online store",
     "create online store free",
@@ -65,7 +65,7 @@ const FAQS = [
   },
   {
     q: "What kind of businesses can sell online on BODA?",
-    a: "Local shops of any kind (groceries, kirana, electronics, fashion and more), restaurants and cloud kitchens with a menu and add-ons, and pharmacies, with prescription checks for medicines that need one.",
+    a: "Local shops of any kind (groceries, electronics, fashion and more), restaurants and cloud kitchens with a menu and add-ons, pharmacies with prescription checks, and service businesses (salons, repairs, clinics, tutoring) taking slot bookings.",
   },
   {
     q: "How do customers pay me?",

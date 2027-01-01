@@ -17,8 +17,9 @@ const LABELS: Record<FulfillmentType, string> = {
   pickup: "Pickup",
 };
 
-// Restaurants use the same statuses with kitchen wording (Preparing / Ready).
+// Restaurants use kitchen wording (Preparing / Ready); Services use booking stages.
 const RESTAURANT_FLOW: OrderStatus[] = ["new", "processing", "packed", "out_for_delivery", "delivered"];
+const SERVICE_FLOW: OrderStatus[] = ["new", "processing", "packed", "out_for_delivery", "delivered"];
 
 /** Read-only illustration of how an order moves through statuses, for help/marketing pages. */
 export function OrderStatusFlow() {
@@ -45,6 +46,15 @@ export function OrderStatusFlow() {
           <Fragment key={status}>
             {i > 0 && <ChevronRight className="size-3.5 text-muted-foreground" aria-hidden />}
             <OrderStatusBadge status={status} storeType="restaurant" />
+          </Fragment>
+        ))}
+      </div>
+      <div className="flex flex-wrap items-center gap-1.5">
+        <span className="w-16 shrink-0 text-xs font-medium text-muted-foreground">Service</span>
+        {SERVICE_FLOW.map((status, i) => (
+          <Fragment key={status}>
+            {i > 0 && <ChevronRight className="size-3.5 text-muted-foreground" aria-hidden />}
+            <OrderStatusBadge status={status} storeType="service" />
           </Fragment>
         ))}
       </div>

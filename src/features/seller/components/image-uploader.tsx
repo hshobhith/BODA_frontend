@@ -100,7 +100,7 @@ export function ImageUploader({
             key={`${url}-${index}`}
             className="group relative size-20 shrink-0 overflow-hidden rounded-lg border border-border bg-muted"
           >
-            <Image src={url} alt="" fill sizes="80px" className="object-cover" />
+            <Image src={url} alt={`${label} ${index + 1}`} fill sizes="80px" className="object-cover" />
             <button
               type="button"
               onClick={() => removeAt(index)}

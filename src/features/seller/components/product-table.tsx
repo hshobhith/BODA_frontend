@@ -77,6 +77,13 @@ function ProductStatusBadge({ status }: { status?: ProductStatus }) {
 }
 
 function StockBadge({ product }: { product: Product }) {
+  if (product.trackInventory === false) {
+    return product.isAvailable === false ? (
+      <Badge variant="secondary">Unavailable</Badge>
+    ) : (
+      <Badge variant="outline">Available</Badge>
+    );
+  }
   if (product.stockQuantity <= 0) {
     return <Badge variant="destructive">Out of stock</Badge>;
   }
@@ -264,7 +271,7 @@ export function ProductTable({ storeId, editHref = ROUTES.sellerProductEdit }: P
                         {product.images[0] && (
                           <Image
                             src={product.images[0].url}
-                            alt=""
+                            alt={product.name}
                             fill
                             sizes="40px"
                             className="object-cover"

@@ -1,4 +1,4 @@
-import { Pill, ShoppingBasket, UtensilsCrossed, type LucideIcon } from "lucide-react";
+import { Pill, ShoppingBasket, UtensilsCrossed, Wrench, type LucideIcon } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import type { StoreType } from "@/types/store";
@@ -8,6 +8,7 @@ const TYPE_ICON: Record<StoreType, LucideIcon> = {
   retail: ShoppingBasket,
   restaurant: UtensilsCrossed,
   pharmacy: Pill,
+  service: Wrench,
 };
 
 // Soft dotted texture over the gradient.

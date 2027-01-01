@@ -67,7 +67,7 @@ export function CartItemRow({ item, storeSlug, savedForLater = false }: CartItem
         </div>
       </div>
 
-      <div className="flex items-center gap-4 sm:gap-6">
+      <div className="flex flex-wrap items-center justify-between gap-3 sm:gap-6">
         {!savedForLater && (
           <div className="flex items-center rounded-md border">
             <Button

@@ -140,7 +140,7 @@ export function ReviewsSection({
               {data.data.map((review) => (
                 <li key={review.id} className="flex gap-3">
                   <Avatar size="sm" className="mt-0.5">
-                    <AvatarImage src={review.user.avatarUrl ?? undefined} alt="" />
+                    <AvatarImage src={review.user.avatarUrl ?? undefined} alt={review.user.fullName} />
                     <AvatarFallback>{initials(review.user.fullName)}</AvatarFallback>
                   </Avatar>
                   <div className="flex flex-1 flex-col gap-1">
@@ -164,12 +164,18 @@ export function ReviewsSection({
                     )}
                     {review.images && review.images.length > 0 && (
                       <div className="mt-1 flex gap-2">
-                        {review.images.map((url) => (
+                        {review.images.map((url, imgIdx) => (
                           <div
                             key={url}
                             className="relative size-16 overflow-hidden rounded-md border border-border"
                           >
-                            <Image src={url} alt="" fill sizes="64px" className="object-cover" />
+                            <Image
+                              src={url}
+                              alt={`Review photo ${imgIdx + 1} by ${review.user.fullName}`}
+                              fill
+                              sizes="64px"
+                              className="object-cover"
+                            />
                           </div>
                         ))}
                       </div>

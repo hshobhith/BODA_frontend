@@ -29,6 +29,14 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
@@ -43,6 +51,7 @@ import { BrandLogo } from "@/components/shared/brand-logo";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { ROUTES } from "@/constants/routes";
 import { APP_NAME } from "@/constants/config";
+import { useAddresses } from "@/features/addresses/hooks";
 import { useLogout } from "@/features/auth/hooks";
 import { useCart, useCartCount } from "@/features/cart/hooks";
 import { NotificationBell } from "@/features/notifications/components/notification-bell";
@@ -88,7 +97,7 @@ function StoreModeIdentity() {
     >
       <span className="relative flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-primary text-sm font-semibold text-primary-foreground">
         {store?.logoUrl ? (
-          <Image src={store.logoUrl} alt="" fill sizes="32px" className="object-cover" />
+          <Image src={store.logoUrl} alt={`${store.name} logo`} fill sizes="32px" className="object-cover" />
         ) : (
           (store?.name.trim().charAt(0).toUpperCase() ?? "")
         )}
@@ -102,23 +111,102 @@ function StoreModeIdentity() {
   );
 }
 
-function LocationIndicator({ className }: { className?: string }) {
+function LocationIndicator({
+  className,
+  onNavigate,
+}: {
+  className?: string;
+  onNavigate?: () => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
+  const addressesQuery = useAddresses();
+  const addresses = addressesQuery.data ?? [];
+  const defaultAddress = addresses.find((a) => a.isDefault) ?? addresses[0];
+
+  const locationLabel = defaultAddress
+    ? `${defaultAddress.city}${defaultAddress.pincode ? `, ${defaultAddress.pincode}` : ""}`
+    : "Select your location";
+
   return (
-    <button
-      type="button"
-      className={cn(
-        "flex items-center gap-1.5 rounded-md px-2 py-1.5 text-left text-sm hover:bg-muted",
-        className
-      )}
-    >
-      <MapPin className="size-4 shrink-0 text-muted-foreground" />
-      <span className="flex flex-col leading-tight">
-        <span className="text-xs text-muted-foreground">Deliver to</span>
-        <span className="max-w-40 truncate font-medium text-foreground">
-          Select your location
-        </span>
-      </span>
-    </button>
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger asChild>
+        <button
+          type="button"
+          className={cn(
+            "flex items-center gap-1.5 rounded-md px-2 py-1.5 text-left text-sm hover:bg-muted",
+            className
+          )}
+        >
+          <MapPin className="size-4 shrink-0 text-muted-foreground" />
+          <span className="flex flex-col leading-tight">
+            <span className="text-xs text-muted-foreground">Deliver to</span>
+            <span className="max-w-40 truncate font-medium text-foreground">
+              {locationLabel}
+            </span>
+          </span>
+        </button>
+      </DialogTrigger>
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle>Your delivery location</DialogTitle>
+          <DialogDescription>
+            Nearby stores and products use your browser location or saved delivery address.
+          </DialogDescription>
+        </DialogHeader>
+        <div className="flex flex-col gap-3">
+          {isAuthenticated && addresses.length > 0 && (
+            <div className="flex flex-col gap-2">
+              <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                Saved addresses
+              </p>
+              {addresses.slice(0, 3).map((addr) => (
+                <div
+                  key={addr.id}
+                  className="flex items-start justify-between gap-2 rounded-lg border border-border p-2.5 text-sm"
+                >
+                  <div className="min-w-0">
+                    <p className="font-medium text-foreground">
+                      {addr.label || addr.city}
+                      {addr.isDefault && (
+                        <span className="ml-2 text-xs text-primary">(Default)</span>
+                      )}
+                    </p>
+                    <p className="truncate text-xs text-muted-foreground">
+                      {addr.line1}, {addr.city} {addr.pincode}
+                    </p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <Button asChild className="flex-1">
+              <Link
+                href={ROUTES.stores}
+                onClick={() => {
+                  setOpen(false);
+                  onNavigate?.();
+                }}
+              >
+                Browse nearby stores
+              </Link>
+            </Button>
+            <Button asChild variant="outline" className="flex-1">
+              <Link
+                href={isAuthenticated ? ROUTES.accountAddresses : ROUTES.login}
+                onClick={() => {
+                  setOpen(false);
+                  onNavigate?.();
+                }}
+              >
+                {isAuthenticated ? "Manage addresses" : "Log in for addresses"}
+              </Link>
+            </Button>
+          </div>
+        </div>
+      </DialogContent>
+    </Dialog>
   );
 }
 
@@ -137,7 +225,13 @@ function SearchBarFallback({ className }: { className?: string }) {
   );
 }
 
-function SearchBarInner({ className }: { className?: string }) {
+function SearchBarInner({
+  className,
+  onSubmitted,
+}: {
+  className?: string;
+  onSubmitted?: () => void;
+}) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const [query, setQuery] = useState(searchParams.get("q") ?? "");
@@ -146,6 +240,7 @@ function SearchBarInner({ className }: { className?: string }) {
     e.preventDefault();
     const trimmed = query.trim();
     router.push(trimmed ? `${ROUTES.search}?q=${encodeURIComponent(trimmed)}` : ROUTES.search);
+    onSubmitted?.();
   }
 
   return (
@@ -167,10 +262,16 @@ function SearchBarInner({ className }: { className?: string }) {
 // Suspense boundary here (rather than relying on each page to provide one)
 // since the Header — and therefore this component — is part of the shared
 // root layout rendered on every route, including statically-generated ones.
-function SearchBar({ className }: { className?: string }) {
+function SearchBar({
+  className,
+  onSubmitted,
+}: {
+  className?: string;
+  onSubmitted?: () => void;
+}) {
   return (
     <Suspense fallback={<SearchBarFallback className={className} />}>
-      <SearchBarInner className={className} />
+      <SearchBarInner className={className} onSubmitted={onSubmitted} />
     </Suspense>
   );
 }
@@ -355,7 +456,7 @@ function MobileNav() {
             <Logo />
           </SheetTitle>
         </SheetHeader>
-        <div className="flex flex-col gap-1 px-4">
+        <div className="flex flex-1 flex-col gap-1 overflow-y-auto px-4 pb-6">
           {storeModeSlug ? (
             <SheetClose asChild>
               <Link
@@ -367,8 +468,8 @@ function MobileNav() {
             </SheetClose>
           ) : (
             <>
-              <LocationIndicator className="mb-2" />
-              <SearchBar className="mb-3" />
+              <LocationIndicator className="mb-2" onNavigate={() => setOpen(false)} />
+              <SearchBar className="mb-3" onSubmitted={() => setOpen(false)} />
               {NAV_LINKS.map((link) => (
                 <SheetClose asChild key={link.href}>
                   <Link

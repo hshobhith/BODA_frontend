@@ -9,7 +9,7 @@
  */
 
 /** Drives type-specific features (backend `StoreType`); fixed once the store is created. */
-export type StoreType = "retail" | "restaurant" | "pharmacy";
+export type StoreType = "retail" | "restaurant" | "pharmacy" | "service";
 
 export const STORE_TYPE_META: Record<
   StoreType,
@@ -29,6 +29,11 @@ export const STORE_TYPE_META: Record<
     label: "Pharmacy / medical",
     description: "Medicines, with prescription checks for Rx items",
     licenceLabel: "Drug licence number",
+  },
+  service: {
+    label: "Service / Booking",
+    description: "Salons, repairs, clinics, tutoring, home or studio appointments",
+    licenceLabel: null,
   },
 };
 
@@ -59,6 +64,12 @@ export interface StoreDeliverySettings {
   deliveryFee?: number | null;
   freeDeliveryThreshold?: number | null;
   deliverySpeed?: StoreDeliverySpeed | null;
+  customWindowNote?: string | null;
+}
+
+export interface StoreContactPhone {
+  label: string;
+  phone: string;
 }
 
 export interface Store {
@@ -74,6 +85,7 @@ export interface Store {
   gstNumber?: string | null;
   licenseInfo?: string | null;
   phone?: string | null;
+  contactPhones?: StoreContactPhone[] | null;
   whatsappNumber?: string | null;
   whatsappVerifiedAt?: string | null;
   whatsappNotificationsEnabled?: boolean;
@@ -103,4 +115,6 @@ export interface Store {
   // Computed fields, only present on `GET /stores/nearby`.
   distanceKm?: number;
   isOpenNow?: boolean;
+  createdAt?: string;
+  updatedAt?: string;
 }

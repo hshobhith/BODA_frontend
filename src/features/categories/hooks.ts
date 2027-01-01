@@ -2,6 +2,8 @@
 
 import { useQuery } from "@tanstack/react-query";
 
+import type { Category } from "@/types/category";
+
 import { categoriesApi, type ListCategoriesParams } from "./api";
 
 /** React Query cache keys for category data. */
@@ -14,10 +16,11 @@ export const categoryKeys = {
 // Categories change rarely — cache them longer than the app default.
 const CATEGORY_STALE_TIME_MS = 5 * 60_000;
 
-export function useCategoryTree() {
+export function useCategoryTree(initialData?: Category[]) {
   return useQuery({
     queryKey: categoryKeys.tree(),
     queryFn: () => categoriesApi.getTree(),
+    initialData,
     staleTime: CATEGORY_STALE_TIME_MS,
   });
 }

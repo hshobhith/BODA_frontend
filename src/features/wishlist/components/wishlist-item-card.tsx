@@ -40,7 +40,7 @@ export function WishlistItemCard({ item }: WishlistItemCardProps) {
     : (item.target as { logoUrl?: string | null }).logoUrl;
 
   return (
-    <Card className="group relative h-full overflow-hidden transition-shadow hover:shadow-md">
+    <Card className="group relative h-full gap-0 overflow-hidden py-0 transition-shadow hover:shadow-md">
       <Button
         type="button"
         size="icon"

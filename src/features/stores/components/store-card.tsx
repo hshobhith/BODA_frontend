@@ -74,7 +74,7 @@ function StoreThumbnail({ store }: { store: Store }) {
   return (
     <Image
       src={src}
-      alt=""
+      alt={store.name}
       fill
       sizes="(min-width: 1024px) 20vw, 50vw"
       className="object-cover transition-transform duration-300 group-hover:scale-105"
@@ -87,7 +87,7 @@ export function StoreCard({ store, className }: StoreCardProps) {
 
   return (
     <Link href={ROUTES.storeDetail(store.slug)} className={cn("group block", className)}>
-      <Card className="h-full overflow-hidden transition-shadow group-hover:shadow-md">
+      <Card className="h-full gap-3 overflow-hidden py-0 transition-shadow group-hover:shadow-md">
         <div className="relative aspect-video w-full overflow-hidden bg-muted">
           <StoreThumbnail store={store} />
           {typeof store.isOpenNow === "boolean" && (

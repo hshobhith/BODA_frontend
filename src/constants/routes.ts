@@ -58,6 +58,7 @@ export const ROUTES = {
   // Seller
   sellerRoot: "/seller",
   sellerDashboard: "/seller/dashboard",
+  sellerAnalytics: "/seller/analytics",
   sellerStore: "/seller/store",
   sellerProducts: "/seller/products",
   sellerProductNew: "/seller/products/new",

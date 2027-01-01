@@ -2,12 +2,49 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 
 import { ProductCardSkeleton } from "@/components/shared/product-card-skeleton";
+import { APP_NAME } from "@/constants/config";
+import { ROUTES } from "@/constants/routes";
+import { fetchCategoryTree, fetchPublicProducts } from "@/lib/server-api";
 import { ProductsView } from "./products-view";
 
-export const metadata: Metadata = {
-  title: "Products",
-  description: "Browse and filter products from stores near you.",
-};
+interface ProductsPageProps {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}
+
+function firstStr(val: string | string[] | undefined): string | undefined {
+  return Array.isArray(val) ? val[0] : val;
+}
+
+export async function generateMetadata({
+  searchParams,
+}: ProductsPageProps): Promise<Metadata> {
+  const sp = await searchParams;
+  const search = firstStr(sp.search)?.trim();
+  const hasFacet = Boolean(
+    firstStr(sp.categoryId) ||
+      firstStr(sp.brand) ||
+      firstStr(sp.minPrice) ||
+      firstStr(sp.maxPrice) ||
+      firstStr(sp.sortBy) ||
+      firstStr(sp.page)
+  );
+
+  if (search) {
+    return {
+      title: `${search} — Products`,
+      description: `Shop "${search}" across verified local sellers on ${APP_NAME}.`,
+      robots: { index: false, follow: true },
+    };
+  }
+
+  return {
+    title: "Products",
+    description: `Browse and filter groceries, meals, pharmacy essentials, and local services on ${APP_NAME}.`,
+    alternates: { canonical: ROUTES.products },
+    openGraph: { url: ROUTES.products },
+    ...(hasFacet ? { robots: { index: false, follow: true } } : {}),
+  };
+}
 
 function ProductsPageFallback() {
   return (
@@ -19,12 +56,47 @@ function ProductsPageFallback() {
   );
 }
 
-export default function ProductsPage() {
-  // ProductsView reads filters/pagination via useSearchParams, so it needs a
-  // Suspense boundary to allow static prerendering of the rest of the page.
+export default async function ProductsPage({ searchParams }: ProductsPageProps) {
+  const sp = await searchParams;
+  const search = firstStr(sp.search) ?? undefined;
+  const categoryId = firstStr(sp.categoryId) ?? undefined;
+  const brand = firstStr(sp.brand) ?? undefined;
+  const minPrice = firstStr(sp.minPrice) ?? null;
+  const maxPrice = firstStr(sp.maxPrice) ?? null;
+  const sortBy = firstStr(sp.sortBy) ?? undefined;
+  const page = Math.max(1, Number(firstStr(sp.page)) || 1);
+
+  const initialSignature = JSON.stringify({
+    search,
+    categoryId,
+    brand,
+    minPrice,
+    maxPrice,
+    sortBy,
+    page,
+  });
+
+  const [initialProducts, initialCategories] = await Promise.all([
+    fetchPublicProducts({
+      search,
+      categoryId,
+      brand,
+      minPrice: minPrice ? Number(minPrice) : undefined,
+      maxPrice: maxPrice ? Number(maxPrice) : undefined,
+      sortBy,
+      page,
+      limit: 20,
+    }),
+    fetchCategoryTree(),
+  ]);
+
   return (
     <Suspense fallback={<ProductsPageFallback />}>
-      <ProductsView />
+      <ProductsView
+        initialProducts={initialProducts ?? undefined}
+        initialCategories={initialCategories ?? undefined}
+        initialSignature={initialSignature}
+      />
     </Suspense>
   );
 }

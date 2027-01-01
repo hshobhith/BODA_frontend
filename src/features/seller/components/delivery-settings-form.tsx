@@ -41,13 +41,15 @@ export function DeliverySettingsForm({ store }: DeliverySettingsFormProps) {
       deliveryFee: settings?.deliveryFee ?? undefined,
       freeDeliveryThreshold: settings?.freeDeliveryThreshold ?? undefined,
       deliverySpeed: (settings?.deliverySpeed as DeliverySettingsFormValues["deliverySpeed"]) ?? "same_day",
-      customWindowNote: "",
+      customWindowNote: settings?.customWindowNote ?? "",
     },
   });
 
   const mode = useWatch({ control: form.control, name: "mode" });
   const deliverySpeed = useWatch({ control: form.control, name: "deliverySpeed" });
   const showDeliveryFields = mode !== "pickup_only";
+
+  const isService = store.storeType === "service";
 
   function onSubmit(values: DeliverySettingsFormValues) {
     updateDeliverySettings.mutate({
@@ -60,7 +62,7 @@ export function DeliverySettingsForm({ store }: DeliverySettingsFormProps) {
     <form noValidate onSubmit={form.handleSubmit(onSubmit)} className="flex flex-col gap-4">
       <FieldGroup>
         <Field data-invalid={!!form.formState.errors.mode}>
-          <FieldLabel htmlFor="delivery-mode">Mode</FieldLabel>
+          <FieldLabel htmlFor="delivery-mode">{isService ? "Service mode" : "Mode"}</FieldLabel>
           <Select
             value={mode}
             onValueChange={(value) =>
@@ -75,90 +77,108 @@ export function DeliverySettingsForm({ store }: DeliverySettingsFormProps) {
             <SelectContent>
               {DELIVERY_MODE_OPTIONS.map((option) => (
                 <SelectItem key={option.value} value={option.value}>
-                  {option.label}
+                  {isService
+                    ? option.value === "pickup_only"
+                      ? "In-shop / studio visits only"
+                      : option.value === "delivery"
+                        ? "Home / on-site visits only"
+                        : "Both in-shop & home visits"
+                    : option.label}
                 </SelectItem>
               ))}
             </SelectContent>
           </Select>
           <FieldDescription>
-            {mode === "pickup_only"
-              ? "Every product in this store will be pickup only."
-              : mode === "delivery"
-                ? "Every product in this store will be delivery only."
-                : "Each product can offer delivery, pickup, or both — set it when you add or edit the product."}
+            {isService
+              ? mode === "pickup_only"
+                ? "Customers visit your salon, clinic, or workshop."
+                : mode === "delivery"
+                  ? "Your team travels to the customer's address."
+                  : "Customers can choose in-shop appointments or home / on-site visits."
+              : mode === "pickup_only"
+                ? "Every product in this store will be pickup only."
+                : mode === "delivery"
+                  ? "Every product in this store will be delivery only."
+                  : "Each product can offer delivery, pickup, or both — set it when you add or edit the product."}
           </FieldDescription>
           <FieldError errors={[form.formState.errors.mode]} />
         </Field>
 
         {showDeliveryFields && (
-          <div className="grid gap-4 sm:grid-cols-3">
-            <Field data-invalid={!!form.formState.errors.deliveryRadiusKm}>
-              <FieldLabel htmlFor="deliveryRadiusKm">Delivery radius (km)</FieldLabel>
-              <Input
-                id="deliveryRadiusKm"
-                type="number"
-                step="any"
-                {...form.register("deliveryRadiusKm", { setValueAs: emptyToUndefined })}
-              />
-              <FieldError errors={[form.formState.errors.deliveryRadiusKm]} />
-            </Field>
-            <Field data-invalid={!!form.formState.errors.deliveryFee}>
-              <FieldLabel htmlFor="deliveryFee">Delivery fee (₹)</FieldLabel>
-              <Input
-                id="deliveryFee"
-                type="number"
-                step="any"
-                {...form.register("deliveryFee", { setValueAs: emptyToUndefined })}
-              />
-              <FieldError errors={[form.formState.errors.deliveryFee]} />
-            </Field>
-            <Field data-invalid={!!form.formState.errors.freeDeliveryThreshold}>
-              <FieldLabel htmlFor="freeDeliveryThreshold">Free delivery over (₹)</FieldLabel>
-              <Input
-                id="freeDeliveryThreshold"
-                type="number"
-                step="any"
-                {...form.register("freeDeliveryThreshold", { setValueAs: emptyToUndefined })}
-              />
-              <FieldError errors={[form.formState.errors.freeDeliveryThreshold]} />
-            </Field>
-          </div>
-        )}
+          <>
+            <div className="grid gap-4 sm:grid-cols-3">
+              <Field data-invalid={!!form.formState.errors.deliveryRadiusKm}>
+                <FieldLabel htmlFor="deliveryRadiusKm">
+                  {isService ? "Service area radius (km)" : "Delivery radius (km)"}
+                </FieldLabel>
+                <Input
+                  id="deliveryRadiusKm"
+                  type="number"
+                  step="any"
+                  {...form.register("deliveryRadiusKm", { setValueAs: emptyToUndefined })}
+                />
+                <FieldError errors={[form.formState.errors.deliveryRadiusKm]} />
+              </Field>
+              <Field data-invalid={!!form.formState.errors.deliveryFee}>
+                <FieldLabel htmlFor="deliveryFee">
+                  {isService ? "Home visit fee (₹)" : "Delivery fee (₹)"}
+                </FieldLabel>
+                <Input
+                  id="deliveryFee"
+                  type="number"
+                  step="any"
+                  {...form.register("deliveryFee", { setValueAs: emptyToUndefined })}
+                />
+                <FieldError errors={[form.formState.errors.deliveryFee]} />
+              </Field>
+              <Field data-invalid={!!form.formState.errors.freeDeliveryThreshold}>
+                <FieldLabel htmlFor="freeDeliveryThreshold">Free delivery over (₹)</FieldLabel>
+                <Input
+                  id="freeDeliveryThreshold"
+                  type="number"
+                  step="any"
+                  {...form.register("freeDeliveryThreshold", { setValueAs: emptyToUndefined })}
+                />
+                <FieldError errors={[form.formState.errors.freeDeliveryThreshold]} />
+              </Field>
+            </div>
 
-        <Field data-invalid={!!form.formState.errors.deliverySpeed}>
-          <FieldLabel htmlFor="deliverySpeed">Delivery speed</FieldLabel>
-          <Select
-            value={deliverySpeed}
-            onValueChange={(value) =>
-              form.setValue("deliverySpeed", value as DeliverySettingsFormValues["deliverySpeed"], {
-                shouldValidate: true,
-              })
-            }
-          >
-            <SelectTrigger id="deliverySpeed" className="w-full">
-              <SelectValue placeholder="Select speed" />
-            </SelectTrigger>
-            <SelectContent>
-              {DELIVERY_SPEED_OPTIONS.map((option) => (
-                <SelectItem key={option.value} value={option.value}>
-                  {option.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          <FieldError errors={[form.formState.errors.deliverySpeed]} />
-        </Field>
+            <Field data-invalid={!!form.formState.errors.deliverySpeed}>
+              <FieldLabel htmlFor="deliverySpeed">Delivery speed</FieldLabel>
+              <Select
+                value={deliverySpeed}
+                onValueChange={(value) =>
+                  form.setValue("deliverySpeed", value as DeliverySettingsFormValues["deliverySpeed"], {
+                    shouldValidate: true,
+                  })
+                }
+              >
+                <SelectTrigger id="deliverySpeed" className="w-full">
+                  <SelectValue placeholder="Select speed" />
+                </SelectTrigger>
+                <SelectContent>
+                  {DELIVERY_SPEED_OPTIONS.map((option) => (
+                    <SelectItem key={option.value} value={option.value}>
+                      {option.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <FieldError errors={[form.formState.errors.deliverySpeed]} />
+            </Field>
 
-        {deliverySpeed === "custom" && (
-          <Field data-invalid={!!form.formState.errors.customWindowNote}>
-            <FieldLabel htmlFor="customWindowNote">Custom window note</FieldLabel>
-            <Input
-              id="customWindowNote"
-              placeholder="e.g. Delivered between 6-8pm on weekdays"
-              {...form.register("customWindowNote")}
-            />
-            <FieldError errors={[form.formState.errors.customWindowNote]} />
-          </Field>
+            {deliverySpeed === "custom" && (
+              <Field data-invalid={!!form.formState.errors.customWindowNote}>
+                <FieldLabel htmlFor="customWindowNote">Custom window note</FieldLabel>
+                <Input
+                  id="customWindowNote"
+                  placeholder="e.g. Delivered between 6-8pm on weekdays"
+                  {...form.register("customWindowNote")}
+                />
+                <FieldError errors={[form.formState.errors.customWindowNote]} />
+              </Field>
+            )}
+          </>
         )}
 
         <Button type="submit" disabled={updateDeliverySettings.isPending} className="w-fit">

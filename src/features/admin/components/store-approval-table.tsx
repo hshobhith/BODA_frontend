@@ -164,10 +164,14 @@ export function StoreApprovalTable() {
                 if (rejectTarget) {
                   reject.mutate(
                     { id: rejectTarget.id, reason },
-                    { onSuccess: () => setRejectTarget(null) }
+                    {
+                      onSuccess: () => {
+                        setRejectTarget(null);
+                        setReason("");
+                      },
+                    }
                   );
                 }
-                setReason("");
               }}
             >
               Reject store

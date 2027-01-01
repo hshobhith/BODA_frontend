@@ -87,6 +87,14 @@ export function MenuScannerWizard({ store, onSuccess }: MenuScannerWizardProps) 
   const [menuSummary, setMenuSummary] = useState<string | null>(null);
   const [rows, setRows] = useState<MenuDraftRow[]>([]);
   const [uploadingRowKey, setUploadingRowKey] = useState<string | null>(null);
+  const [prevStoreId, setPrevStoreId] = useState(store.id);
+  if (prevStoreId !== store.id) {
+    setPrevStoreId(store.id);
+    setFiles([]);
+    setInstructions("");
+    setMenuSummary(null);
+    setRows([]);
+  }
 
   const cameraInputRef = useRef<HTMLInputElement>(null);
   const galleryInputRef = useRef<HTMLInputElement>(null);
@@ -216,13 +224,6 @@ export function MenuScannerWizard({ store, onSuccess }: MenuScannerWizardProps) 
       )
     );
   }
-
-  useEffect(() => {
-    setFiles([]);
-    setInstructions("");
-    setMenuSummary(null);
-    setRows([]);
-  }, [store.id]);
 
   async function handleRowPhotoUpload(rowKey: string, fileList: FileList | null) {
     const file = fileList?.[0];

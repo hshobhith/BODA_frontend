@@ -97,6 +97,14 @@ export function AiCatalogCopilot({
   const [prompt, setPrompt] = useState("");
   const [drafts, setDrafts] = useState<DraftProductCard[]>([]);
   const [saving, setSaving] = useState(false);
+  const [prevStoreId, setPrevStoreId] = useState(store.id);
+  if (prevStoreId !== store.id) {
+    setPrevStoreId(store.id);
+    setTurns([]);
+    setPendingFiles([]);
+    setPrompt("");
+    setDrafts([]);
+  }
 
   const cameraRef = useRef<HTMLInputElement>(null);
   const galleryRef = useRef<HTMLInputElement>(null);
@@ -110,15 +118,9 @@ export function AiCatalogCopilot({
   const uploadImage = useUploadImage();
 
   useEffect(() => {
-    setTurns([]);
-    setPendingFiles([]);
-    setPrompt("");
-    setDrafts([]);
-  }, [store.id]);
-
-  useEffect(() => {
+    const urls = createdBlobUrlsRef.current;
     return () => {
-      for (const url of createdBlobUrlsRef.current) {
+      for (const url of urls) {
         URL.revokeObjectURL(url);
       }
     };

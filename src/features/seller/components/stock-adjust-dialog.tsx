@@ -41,12 +41,12 @@ export function StockAdjustDialog({ product, open, onOpenChange }: StockAdjustDi
 
   const form = useForm<StockAdjustFormValues>({
     resolver: zodResolver(stockAdjustSchema),
-    defaultValues: { variantId: undefined, changeQty: 0, reason: "" },
+    defaultValues: { variantId: undefined, changeQty: 0, reason: "", note: "" },
   });
 
   useEffect(() => {
     if (open) {
-      form.reset({ variantId: undefined, changeQty: 0, reason: "" });
+      form.reset({ variantId: undefined, changeQty: 0, reason: "", note: "" });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, product?.id]);
@@ -66,6 +66,7 @@ export function StockAdjustDialog({ product, open, onOpenChange }: StockAdjustDi
           variantId: values.variantId,
           changeQty: values.changeQty,
           reason: values.reason,
+          note: values.note?.trim() || undefined,
         },
       },
       { onSuccess: () => onOpenChange(false) }
@@ -128,6 +129,15 @@ export function StockAdjustDialog({ product, open, onOpenChange }: StockAdjustDi
                 {...form.register("reason")}
               />
               <FieldError errors={[form.formState.errors.reason]} />
+            </Field>
+            <Field data-invalid={!!form.formState.errors.note}>
+              <FieldLabel htmlFor="adjust-note">Note (optional)</FieldLabel>
+              <Input
+                id="adjust-note"
+                placeholder="e.g. Supplier invoice #1042"
+                {...form.register("note")}
+              />
+              <FieldError errors={[form.formState.errors.note]} />
             </Field>
           </FieldGroup>
           <DialogFooter>

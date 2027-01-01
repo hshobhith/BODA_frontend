@@ -7,6 +7,7 @@ import { SearchView } from "./search-view";
 export const metadata: Metadata = {
   title: "Search",
   description: "Search across stores and products on BODA.",
+  robots: { index: false, follow: true },
 };
 
 function SearchPageFallback() {

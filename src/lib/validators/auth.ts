@@ -23,9 +23,24 @@ export const passwordSchema = z
   .regex(/[A-Za-z]/, "Password must include a letter")
   .regex(/[0-9]/, "Password must include a number");
 
+/** Strips spaces/dashes and auto-prefixes bare 10-digit Indian mobile numbers with +91. */
+export function normalizeClientPhone(raw: string): string {
+  const cleaned = raw.trim().replace(/[\s\-().]/g, "").replace(/^00/, "+");
+  if (/^[6-9]\d{9}$/.test(cleaned)) return `+91${cleaned}`;
+  if (/^91[6-9]\d{9}$/.test(cleaned)) return `+${cleaned}`;
+  if (/^\d{8,15}$/.test(cleaned)) return `+${cleaned}`;
+  return cleaned;
+}
+
 export const phoneSchema = z
   .string()
-  .regex(/^\+?[1-9]\d{7,14}$/, "Enter a valid phone number")
+  .refine(
+    (val) => {
+      if (!val.trim()) return true;
+      return /^\+[1-9]\d{7,14}$/.test(normalizeClientPhone(val));
+    },
+    "Enter a valid phone number (e.g. +919876543210)"
+  )
   .optional()
   .or(z.literal(""));
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { toast } from "sonner";
@@ -15,7 +15,7 @@ import {
 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ROUTES } from "@/constants/routes";
 import { useHasMounted } from "@/hooks/use-has-mounted";
@@ -60,6 +60,7 @@ function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   const router = useRouter();
+  const [menuOpen, setMenuOpen] = useState(false);
   const hasMounted = useHasMounted();
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
   const role = useAuthStore((state) => state.user?.role);
@@ -90,17 +91,20 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       <aside className="hidden w-56 shrink-0 md:block">
         <NavLinks />
       </aside>
-      <div className="flex-1">
+      <div className="min-w-0 flex-1">
         <div className="mb-4 flex items-center justify-between md:hidden">
           <h2 className="text-lg font-semibold text-foreground">Admin</h2>
-          <Sheet>
+          <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
             <SheetTrigger asChild>
               <Button variant="outline" size="icon" aria-label="Open admin menu">
                 <Menu className="size-4" />
               </Button>
             </SheetTrigger>
-            <SheetContent side="left" className="w-64 p-4">
-              <NavLinks />
+            <SheetContent side="left" className="w-64 overflow-y-auto p-4">
+              <SheetHeader className="px-0 pt-0">
+                <SheetTitle>Admin menu</SheetTitle>
+              </SheetHeader>
+              <NavLinks onNavigate={() => setMenuOpen(false)} />
             </SheetContent>
           </Sheet>
         </div>

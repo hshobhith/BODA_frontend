@@ -18,7 +18,9 @@ import { Textarea } from "@/components/ui/textarea";
 import type { UpdateStorePayload } from "../api";
 import { useUpdateStore, useWhatsappStatus } from "../hooks";
 import { STORE_VISIBILITY_OPTIONS, storeSchema, type StoreFormValues } from "../schemas";
+import { normalizeClientPhone } from "@/lib/validators/auth";
 import { STORE_TYPE_META, type Store } from "@/types/store";
+import { ContactPhonesField } from "./contact-phones-field";
 import { ImageUploader } from "./image-uploader";
 import { StoreLocationSection, useStoreLocation } from "./store-location-section";
 
@@ -43,6 +45,10 @@ export function StoreSettingsForm({ store }: StoreSettingsFormProps) {
       gstNumber: store.gstNumber ?? "",
       licenseInfo: store.licenseInfo ?? "",
       phone: store.phone ?? "",
+      contactPhones:
+        store.contactPhones && store.contactPhones.length > 0
+          ? store.contactPhones
+          : [{ label: "Primary", phone: store.phone ?? "" }],
       whatsappNumber: store.whatsappNumber ?? "",
       email: store.email ?? "",
       addressLine: store.addressLine ?? "",
@@ -65,10 +71,18 @@ export function StoreSettingsForm({ store }: StoreSettingsFormProps) {
   const storeTypeMeta = STORE_TYPE_META[store.storeType ?? "retail"];
 
   function onSubmit(values: StoreFormValues) {
+    const normalizedPhones = values.contactPhones.map((entry) => ({
+      label: entry.label.trim(),
+      phone: normalizeClientPhone(entry.phone),
+    }));
     const payload: UpdateStorePayload & { storeType?: unknown } = {
       ...values,
+      phone: normalizedPhones[0]?.phone || normalizeClientPhone(values.phone || ""),
+      contactPhones: normalizedPhones,
       // Send empty string when cleared so the backend resets whatsappNumber & verification.
-      whatsappNumber: values.whatsappNumber?.trim() ?? "",
+      whatsappNumber: values.whatsappNumber?.trim()
+        ? normalizeClientPhone(values.whatsappNumber)
+        : "",
       logoUrl: values.logoUrl || undefined,
       bannerUrl: values.bannerUrl || undefined,
       description: values.description || undefined,
@@ -172,33 +186,29 @@ export function StoreSettingsForm({ store }: StoreSettingsFormProps) {
           </Field>
         </div>
 
+        <ContactPhonesField form={form} idPrefix="settings-" />
+
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field data-invalid={!!form.formState.errors.phone}>
-            <FieldLabel htmlFor="settings-phone">Phone</FieldLabel>
-            <Input id="settings-phone" type="tel" {...form.register("phone")} />
-            <FieldError errors={[form.formState.errors.phone]} />
-          </Field>
           <Field data-invalid={!!form.formState.errors.email}>
             <FieldLabel htmlFor="settings-email">Email</FieldLabel>
             <Input id="settings-email" type="email" {...form.register("email")} />
             <FieldError errors={[form.formState.errors.email]} />
           </Field>
+          <Field data-invalid={!!form.formState.errors.whatsappNumber}>
+            <FieldLabel htmlFor="settings-whatsappNumber">
+              {requireOtp
+                ? "WhatsApp number (changing resets OTP verification)"
+                : "WhatsApp number (optional — for order & request alerts)"}
+            </FieldLabel>
+            <Input
+              id="settings-whatsappNumber"
+              type="tel"
+              placeholder="+919876543210"
+              {...form.register("whatsappNumber")}
+            />
+            <FieldError errors={[form.formState.errors.whatsappNumber]} />
+          </Field>
         </div>
-
-        <Field data-invalid={!!form.formState.errors.whatsappNumber}>
-          <FieldLabel htmlFor="settings-whatsappNumber">
-            {requireOtp
-              ? "WhatsApp number (changing resets OTP verification)"
-              : "WhatsApp number (optional — for order & request alerts)"}
-          </FieldLabel>
-          <Input
-            id="settings-whatsappNumber"
-            type="tel"
-            placeholder="+919876543210"
-            {...form.register("whatsappNumber")}
-          />
-          <FieldError errors={[form.formState.errors.whatsappNumber]} />
-        </Field>
 
         <Button type="submit" disabled={updateStore.isPending} className="w-fit">
           {updateStore.isPending && <Loader2 className="size-4 animate-spin" />}

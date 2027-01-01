@@ -214,8 +214,11 @@ export function CategoryTreeManager() {
             <AlertDialogCancel>Cancel</AlertDialogCancel>
             <AlertDialogAction
               onClick={() => {
-                if (deleteTarget) deleteCategory.mutate(deleteTarget.id);
-                setDeleteTarget(null);
+                if (deleteTarget) {
+                  deleteCategory.mutate(deleteTarget.id, {
+                    onSuccess: () => setDeleteTarget(null),
+                  });
+                }
               }}
             >
               Delete

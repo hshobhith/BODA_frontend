@@ -53,7 +53,13 @@ export function ProductGallery({ images, productName, className }: ProductGaller
                 index === activeIndex ? "border-primary" : "border-transparent"
               )}
             >
-              <Image src={image.url} alt="" fill sizes="64px" className="object-cover" />
+              <Image
+                src={image.url}
+                alt={`${productName} thumbnail ${index + 1}`}
+                fill
+                sizes="64px"
+                className="object-cover"
+              />
             </button>
           ))}
         </div>

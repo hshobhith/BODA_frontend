@@ -3,7 +3,7 @@
 import { useEffect } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { ClipboardList, LayoutDashboard, MessageSquareText, Package, Store as StoreIcon } from "lucide-react";
+import { BarChart3, ClipboardList, LayoutDashboard, MessageSquareText, Package, Store as StoreIcon } from "lucide-react";
 import { toast } from "sonner";
 
 import { Skeleton } from "@/components/ui/skeleton";
@@ -17,6 +17,7 @@ import type { ApiError } from "@/types/api";
 
 const NAV_ITEMS = [
   { href: ROUTES.sellerDashboard, label: "Dashboard", icon: LayoutDashboard },
+  { href: ROUTES.sellerAnalytics, label: "Sales & Billing", icon: BarChart3 },
   { href: ROUTES.sellerStore, label: "Store settings", icon: StoreIcon },
   { href: ROUTES.sellerProducts, label: "Products", icon: Package },
   { href: ROUTES.sellerOrders, label: "Orders", icon: ClipboardList },

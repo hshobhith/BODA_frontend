@@ -78,6 +78,7 @@ export function ProductForm({
   const isEditing = Boolean(product);
   const isRestaurant = storeType === "restaurant";
   const isPharmacy = storeType === "pharmacy";
+  const isService = storeType === "service";
   const { data: categoryTree } = useCategoryTree();
   const categoryOptions = flattenCategories(categoryTree ?? []);
   const createProduct = useCreateProduct(storeId);
@@ -99,10 +100,13 @@ export function ProductForm({
       brand: product?.brand ?? "",
       price: product?.price ?? 0,
       discountPrice: product?.discountPrice ?? undefined,
+      taxRate: product?.taxRate ?? undefined,
+      hsnCode: product?.hsnCode ?? "",
+      costPrice: product?.costPrice ?? undefined,
       stockQuantity: product?.stockQuantity ?? 0,
-      lowStockThreshold: undefined,
-      // Dishes are made to order, so restaurants start without stock counting.
-      trackInventory: product?.trackInventory ?? !isRestaurant,
+      lowStockThreshold: product?.lowStockThreshold ?? undefined,
+      // Dishes and services are fulfilled on order/booking, not stocked counts.
+      trackInventory: product?.trackInventory ?? (!isRestaurant && !isService),
       isAvailable: product?.isAvailable ?? true,
       weight: product?.weight ?? undefined,
       deliveryType: (product?.deliveryType as ProductFormValues["deliveryType"]) ?? undefined,
@@ -110,6 +114,7 @@ export function ProductForm({
       tags: product?.tags?.join(", ") ?? "",
       variants:
         product?.variants?.map((v) => ({
+          variantId: v.id,
           name: v.name,
           sku: v.sku ?? "",
           priceDelta: v.priceDelta,
@@ -133,6 +138,8 @@ export function ProductForm({
       requiresPrescription: product?.requiresPrescription ?? false,
       composition: product?.composition ?? "",
       expiryDate: product?.expiryDate ?? "",
+      durationMins: product?.durationMins ?? undefined,
+      priceUnit: product?.priceUnit ?? "",
     },
   });
 
@@ -204,6 +211,9 @@ export function ProductForm({
       brand: values.brand || undefined,
       price: values.price,
       discountPrice: values.discountPrice,
+      taxRate: values.taxRate ?? 0,
+      hsnCode: values.hsnCode?.trim() || undefined,
+      costPrice: values.costPrice,
       stockQuantity: values.stockQuantity,
       lowStockThreshold: values.lowStockThreshold,
       weight: values.weight,
@@ -220,11 +230,21 @@ export function ProductForm({
       // source of truth for a product's variant list, so an empty array
       // must mean "clear all variants," not "leave variants untouched"
       // (the latter is what `undefined` means to the backend).
-      variants: (values.variants ?? []).map((v) => ({ ...v, sku: v.sku || undefined })),
+      variants: (values.variants ?? []).map((v) => ({
+        id: v.variantId,
+        name: v.name,
+        sku: v.sku || undefined,
+        priceDelta: v.priceDelta,
+        stockQuantity: v.stockQuantity,
+      })),
       trackInventory: values.trackInventory,
       isAvailable: values.isAvailable,
       // null (not undefined) so clearing a field on edit actually clears it.
       expiryDate: values.expiryDate || null,
+      ...(isService && {
+        durationMins: values.durationMins ?? null,
+        priceUnit: values.priceUnit?.trim() || null,
+      }),
       ...(isRestaurant && {
         foodType: values.foodType ?? null,
         preparationTimeMins: values.preparationTimeMins ?? null,
@@ -260,7 +280,7 @@ export function ProductForm({
   return (
     <form noValidate onSubmit={form.handleSubmit(onSubmit)} className="flex flex-col gap-6">
       <FieldGroup>
-        {!isEditing && (
+        {!isEditing && !isService && (
           <BarcodeLookupPanel
             storeId={storeId}
             autoScan={autoScan}
@@ -270,7 +290,7 @@ export function ProductForm({
         )}
 
         <Field data-invalid={!!form.formState.errors.name}>
-          <FieldLabel htmlFor="product-name">Product name</FieldLabel>
+          <FieldLabel htmlFor="product-name">{isService ? "Service name" : "Product name"}</FieldLabel>
           <Input id="product-name" {...form.register("name")} />
           <FieldError errors={[form.formState.errors.name]} />
         </Field>
@@ -302,24 +322,28 @@ export function ProductForm({
             <FieldError errors={[form.formState.errors.categoryId]} />
           </Field>
           <Field data-invalid={!!form.formState.errors.brand}>
-            <FieldLabel htmlFor="product-brand">{isPharmacy ? "Manufacturer / brand" : "Brand"}</FieldLabel>
+            <FieldLabel htmlFor="product-brand">
+              {isPharmacy ? "Manufacturer / brand" : isService ? "Specialist / tier" : "Brand"}
+            </FieldLabel>
             <Input id="product-brand" {...form.register("brand")} />
             <FieldError errors={[form.formState.errors.brand]} />
           </Field>
         </div>
 
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Field data-invalid={!!form.formState.errors.sku}>
-            <FieldLabel htmlFor="product-sku">SKU</FieldLabel>
-            <Input id="product-sku" {...form.register("sku")} />
-            <FieldError errors={[form.formState.errors.sku]} />
-          </Field>
-          <Field data-invalid={!!form.formState.errors.barcode}>
-            <FieldLabel htmlFor="product-barcode">Barcode</FieldLabel>
-            <Input id="product-barcode" {...form.register("barcode")} />
-            <FieldError errors={[form.formState.errors.barcode]} />
-          </Field>
-        </div>
+        {!isService && (
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field data-invalid={!!form.formState.errors.sku}>
+              <FieldLabel htmlFor="product-sku">SKU</FieldLabel>
+              <Input id="product-sku" {...form.register("sku")} />
+              <FieldError errors={[form.formState.errors.sku]} />
+            </Field>
+            <Field data-invalid={!!form.formState.errors.barcode}>
+              <FieldLabel htmlFor="product-barcode">Barcode</FieldLabel>
+              <Input id="product-barcode" {...form.register("barcode")} />
+              <FieldError errors={[form.formState.errors.barcode]} />
+            </Field>
+          </div>
+        )}
 
         <div className="grid gap-4 sm:grid-cols-2">
           <Field data-invalid={!!form.formState.errors.price}>
@@ -341,6 +365,43 @@ export function ProductForm({
               {...form.register("discountPrice", { setValueAs: emptyToUndefined })}
             />
             <FieldError errors={[form.formState.errors.discountPrice]} />
+          </Field>
+        </div>
+
+        <div className="grid gap-4 sm:grid-cols-3">
+          <Field data-invalid={!!form.formState.errors.taxRate}>
+            <FieldLabel htmlFor="product-taxRate">GST / Tax rate (%)</FieldLabel>
+            <Input
+              id="product-taxRate"
+              type="number"
+              step="any"
+              min={0}
+              max={100}
+              placeholder="0, 5, 12, 18"
+              {...form.register("taxRate", { setValueAs: emptyToUndefined })}
+            />
+            <FieldError errors={[form.formState.errors.taxRate]} />
+          </Field>
+          <Field data-invalid={!!form.formState.errors.hsnCode}>
+            <FieldLabel htmlFor="product-hsnCode">HSN / SAC code (optional)</FieldLabel>
+            <Input
+              id="product-hsnCode"
+              placeholder="e.g. 1006 or 9987"
+              maxLength={16}
+              {...form.register("hsnCode")}
+            />
+            <FieldError errors={[form.formState.errors.hsnCode]} />
+          </Field>
+          <Field data-invalid={!!form.formState.errors.costPrice}>
+            <FieldLabel htmlFor="product-costPrice">Purchase cost (₹, internal)</FieldLabel>
+            <Input
+              id="product-costPrice"
+              type="number"
+              step="any"
+              placeholder="For margin tracking"
+              {...form.register("costPrice", { setValueAs: emptyToUndefined })}
+            />
+            <FieldError errors={[form.formState.errors.costPrice]} />
           </Field>
         </div>
 
@@ -396,16 +457,18 @@ export function ProductForm({
               </Field>
             </>
           )}
-          <Field data-invalid={!!form.formState.errors.weight}>
-            <FieldLabel htmlFor="product-weight">Weight (kg, optional)</FieldLabel>
-            <Input
-              id="product-weight"
-              type="number"
-              step="any"
-              {...form.register("weight", { setValueAs: emptyToUndefined })}
-            />
-            <FieldError errors={[form.formState.errors.weight]} />
-          </Field>
+          {!isService && (
+            <Field data-invalid={!!form.formState.errors.weight}>
+              <FieldLabel htmlFor="product-weight">Weight (kg, optional)</FieldLabel>
+              <Input
+                id="product-weight"
+                type="number"
+                step="any"
+                {...form.register("weight", { setValueAs: emptyToUndefined })}
+              />
+              <FieldError errors={[form.formState.errors.weight]} />
+            </Field>
+          )}
         </div>
 
         <div className="grid gap-4 sm:grid-cols-2">
@@ -445,6 +508,31 @@ export function ProductForm({
             <FieldError errors={[form.formState.errors.tags]} />
           </Field>
         </div>
+
+        {isService && (
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field data-invalid={!!form.formState.errors.durationMins}>
+              <FieldLabel htmlFor="product-durationMins">Duration (minutes, optional)</FieldLabel>
+              <Input
+                id="product-durationMins"
+                type="number"
+                min={0}
+                placeholder="e.g. 45"
+                {...form.register("durationMins", { setValueAs: emptyToUndefined })}
+              />
+              <FieldError errors={[form.formState.errors.durationMins]} />
+            </Field>
+            <Field data-invalid={!!form.formState.errors.priceUnit}>
+              <FieldLabel htmlFor="product-priceUnit">Pricing unit (optional)</FieldLabel>
+              <Input
+                id="product-priceUnit"
+                placeholder="e.g. per session, per visit, per hour"
+                {...form.register("priceUnit")}
+              />
+              <FieldError errors={[form.formState.errors.priceUnit]} />
+            </Field>
+          </div>
+        )}
 
         {isRestaurant && (
           <div className="grid gap-4 sm:grid-cols-2">
@@ -514,7 +602,7 @@ export function ProductForm({
           </div>
         )}
 
-        {!isRestaurant && (
+        {!isRestaurant && !isService && (
           <Field data-invalid={!!form.formState.errors.expiryDate} className="sm:max-w-xs">
             <FieldLabel htmlFor="product-expiryDate">
               Expiry date{isPharmacy ? "" : " (optional)"}
@@ -558,7 +646,9 @@ export function ProductForm({
             <p className="text-sm text-muted-foreground">
               {isRestaurant
                 ? "No variants — add some for portion sizes like Half / Full."
-                : "No variants — this product will be sold as a single item."}
+                : isService
+                  ? "No packages — add tiers like Basic / Deep Clean / Consultation."
+                  : "No variants — this product will be sold as a single item."}
             </p>
           )}
           {fields.map((field, index) => (
@@ -627,7 +717,11 @@ export function ProductForm({
 
         <Button type="submit" disabled={isPending} className="w-fit">
           {isPending && <Loader2 className="size-4 animate-spin" />}
-          {isEditing ? "Save changes" : "Create product"}
+          {isEditing
+            ? "Save changes"
+            : isService
+              ? "Create service"
+              : "Create product"}
         </Button>
       </FieldGroup>
     </form>

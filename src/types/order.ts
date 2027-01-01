@@ -14,7 +14,14 @@ export type OrderStatus =
   | "refunded";
 
 export type FulfillmentType = "pickup" | "delivery";
-export type PaymentMethod = "cod" | "cash";
+export type PaymentMethod = "cod" | "cash" | "upi" | "card";
+
+export const PAYMENT_METHOD_LABEL: Record<PaymentMethod, string> = {
+  cod: "Cash on Delivery",
+  cash: "Cash (in-store)",
+  upi: "UPI",
+  card: "Card",
+};
 export type PaymentStatus = "pending" | "paid" | "failed" | "refunded";
 /** Pharmacy orders with Rx items wait for the seller to approve the prescription. */
 export type PrescriptionStatus = "not_required" | "pending_review" | "approved" | "rejected";
@@ -45,6 +52,9 @@ export interface OrderItem {
   addons?: { groupName: string; name: string; price: number }[];
   quantity: number;
   unitPrice: number;
+  taxRateSnapshot?: number;
+  taxAmount?: number;
+  hsnCodeSnapshot?: string | null;
   total: number;
 }
 
@@ -76,10 +86,13 @@ export interface Order {
   /** Walk-in customer details for a `channel: "pos"` order — null for online orders. */
   guestName?: string | null;
   guestPhone?: string | null;
+  gstNumberSnapshot?: string | null;
   prescriptionStatus?: PrescriptionStatus;
   /** Private storage keys; fetch each file via ordersApi.getPrescriptionFile(orderId, index). */
   prescriptionKeys?: string[];
   prescriptionNote?: string | null;
+  scheduledDate?: string | null;
+  timeSlot?: string | null;
   placedAt: string;
   createdAt: string;
   updatedAt: string;
@@ -106,6 +119,8 @@ export interface CreateOrderPayload {
   customerNote?: string;
   /** From POST /uploads/prescription; required when the cart has Rx items. */
   prescriptionKeys?: string[];
+  scheduledDate?: string;
+  timeSlot?: string;
 }
 
 export interface ReviewPrescriptionPayload {
@@ -128,7 +143,46 @@ export interface CreatePosSalePayload {
   items: PosSaleItemPayload[];
   guestName?: string;
   guestPhone?: string;
+  discount?: number;
+  paymentMethod?: "cash" | "upi" | "card";
+  applyProductTax?: boolean;
   note?: string;
+}
+
+export interface SellerMonthlySalesBucket {
+  month: string;
+  label: string;
+  ordersCount: number;
+  paidOrders: number;
+  cancelledOrders: number;
+  grossSales: number;
+  paidRevenue: number;
+  onlineRevenue: number;
+  posRevenue: number;
+  tax: number;
+  discount: number;
+}
+
+export interface SellerSalesAnalytics {
+  summary: {
+    totalOrders: number;
+    paidOrders: number;
+    cancelledOrders: number;
+    grossRevenue: number;
+    paidRevenue: number;
+    onlineRevenue: number;
+    posRevenue: number;
+    taxCollected: number;
+    totalDiscount: number;
+    avgOrderValue: number;
+    estimatedCost: number | null;
+    estimatedProfit: number | null;
+  };
+  monthlySeries: SellerMonthlySalesBucket[];
+  channelBreakdown: { channel: OrderChannel; count: number; revenue: number }[];
+  paymentMethodBreakdown: { method: PaymentMethod; count: number; revenue: number }[];
+  statusBreakdown: { status: OrderStatus; count: number }[];
+  topProducts: { productId: string; name: string; unitsSold: number; revenue: number; tax: number }[];
 }
 
 /** Human-readable label + a Tailwind color class per status, shared across customer/seller/admin UIs. */
@@ -164,6 +218,13 @@ export function orderStatusLabel(status: OrderStatus, storeType?: StoreType | nu
   if (storeType === "restaurant") {
     if (status === "processing") return "Preparing";
     if (status === "packed") return "Ready";
+  }
+  if (storeType === "service") {
+    if (status === "new") return "Requested";
+    if (status === "processing") return "Confirmed";
+    if (status === "packed") return "In progress";
+    if (status === "out_for_delivery") return "On the way";
+    if (status === "delivered") return "Completed";
   }
   return ORDER_STATUS_META[status]?.label ?? status;
 }
