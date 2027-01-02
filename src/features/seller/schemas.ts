@@ -1,7 +1,6 @@
 import { z } from "zod";
-import { phoneSchema } from "@/lib/validators/auth";
-
-import { emailSchema, normalizeClientPhone } from "@/lib/validators/auth";
+import { emailSchema, normalizeClientPhone, phoneSchema } from "@/lib/validators/auth";
+import { isValidClientHttpUrl, normalizeClientHttpUrl } from "@/lib/url";
 
 /**
  * Zod schemas for the seller dashboard's forms.
@@ -49,6 +48,30 @@ const optionalWhatsappPhoneSchema = z
   )
   .optional();
 
+const optionalHttpUrlSchema = z
+  .string()
+  .max(500, "Max 500 characters.")
+  .refine(
+    (val) => !val.trim() || isValidClientHttpUrl(val),
+    "Enter a valid website URL (e.g. https://yourstore.com)"
+  )
+  .optional();
+
+export const socialLinkSchema = z.object({
+  label: z
+    .string()
+    .trim()
+    .min(1, "Enter platform or link name (e.g. Instagram).")
+    .max(40, "Max 40 characters."),
+  url: z
+    .string()
+    .max(500, "Max 500 characters.")
+    .refine(
+      (val) => Boolean(val.trim()) && isValidClientHttpUrl(val),
+      "Enter a valid URL (e.g. https://instagram.com/yourstore)"
+    ),
+});
+
 // Confirmed live against `POST /stores`'s validation error (a first guess of
 // "public"/"private" 400'd): "visibilityType must be one of the following
 // values: radius_5, radius_10, radius_25, radius_50, state, country, global".
@@ -88,6 +111,17 @@ export const storeSchema = z.object({
     ),
   whatsappNumber: optionalWhatsappPhoneSchema,
   email: emailSchema,
+  websiteUrl: optionalHttpUrlSchema,
+  socialLinks: z
+    .array(socialLinkSchema)
+    .max(10, "Maximum 10 social links allowed.")
+    .refine(
+      (list) => {
+        const normalized = list.map((item) => normalizeClientHttpUrl(item.url).toLowerCase());
+        return new Set(normalized).size === normalized.length;
+      },
+      { message: "Duplicate social media URLs are not allowed." }
+    ),
   addressLine: z.string().min(3, "Address is required."),
   city: z.string().min(1, "City is required."),
   state: z.string().min(1, "State is required."),

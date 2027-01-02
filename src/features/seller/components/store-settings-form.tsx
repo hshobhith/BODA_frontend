@@ -18,10 +18,12 @@ import { Textarea } from "@/components/ui/textarea";
 import type { UpdateStorePayload } from "../api";
 import { useUpdateStore, useWhatsappStatus } from "../hooks";
 import { STORE_VISIBILITY_OPTIONS, storeSchema, type StoreFormValues } from "../schemas";
+import { normalizeClientHttpUrl } from "@/lib/url";
 import { normalizeClientPhone } from "@/lib/validators/auth";
 import { STORE_TYPE_META, type Store } from "@/types/store";
 import { ContactPhonesField } from "./contact-phones-field";
 import { ImageUploader } from "./image-uploader";
+import { OnlineLinksField } from "./online-links-field";
 import { StoreLocationSection, useStoreLocation } from "./store-location-section";
 
 interface StoreSettingsFormProps {
@@ -51,6 +53,8 @@ export function StoreSettingsForm({ store }: StoreSettingsFormProps) {
           : [{ label: "Primary", phone: store.phone ?? "" }],
       whatsappNumber: store.whatsappNumber ?? "",
       email: store.email ?? "",
+      websiteUrl: store.websiteUrl ?? "",
+      socialLinks: store.socialLinks ?? [],
       addressLine: store.addressLine ?? "",
       city: store.city ?? "",
       state: store.state ?? "",
@@ -75,10 +79,16 @@ export function StoreSettingsForm({ store }: StoreSettingsFormProps) {
       label: entry.label.trim(),
       phone: normalizeClientPhone(entry.phone),
     }));
+    const normalizedSocialLinks = values.socialLinks.map((entry) => ({
+      label: entry.label.trim(),
+      url: normalizeClientHttpUrl(entry.url),
+    }));
     const payload: UpdateStorePayload & { storeType?: unknown } = {
       ...values,
       phone: normalizedPhones[0]?.phone || normalizeClientPhone(values.phone || ""),
       contactPhones: normalizedPhones,
+      websiteUrl: values.websiteUrl?.trim() ? normalizeClientHttpUrl(values.websiteUrl) : "",
+      socialLinks: normalizedSocialLinks,
       // Send empty string when cleared so the backend resets whatsappNumber & verification.
       whatsappNumber: values.whatsappNumber?.trim()
         ? normalizeClientPhone(values.whatsappNumber)
@@ -209,6 +219,8 @@ export function StoreSettingsForm({ store }: StoreSettingsFormProps) {
             <FieldError errors={[form.formState.errors.whatsappNumber]} />
           </Field>
         </div>
+
+        <OnlineLinksField form={form} idPrefix="settings-" />
 
         <Button type="submit" disabled={updateStore.isPending} className="w-fit">
           {updateStore.isPending && <Loader2 className="size-4 animate-spin" />}

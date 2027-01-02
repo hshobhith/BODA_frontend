@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 
 import { APP_NAME, PUBLIC_APP_URL, SERVER_API_BASE_URL } from "@/constants/config";
 import { ROUTES } from "@/constants/routes";
+import { safeExternalHref } from "@/lib/url";
 import type { Store, StoreType } from "@/types/store";
 
 // The store page itself is a client component, so its search-engine metadata
@@ -81,12 +82,23 @@ export default async function StoreLayout({
   const { slug } = await params;
   const store = await fetchStore(slug);
 
-  // Lets Google show the store as a local business (address, phone, map pin).
+  const sameAs = store
+    ? Array.from(
+        new Set(
+          [store.websiteUrl, ...(store.socialLinks ?? []).map((s) => s.url)]
+            .map((raw) => safeExternalHref(raw))
+            .filter((url): url is string => Boolean(url))
+        )
+      )
+    : [];
+
+  // Lets Google show the store as a local business (address, phone, map pin, website/socials).
   const structuredData = store && {
     "@context": "https://schema.org",
     "@type": SCHEMA_TYPE[store.storeType ?? "retail"],
     name: store.name,
     url: `${PUBLIC_APP_URL}${ROUTES.storeDetail(store.slug)}`,
+    sameAs: sameAs.length > 0 ? sameAs : undefined,
     description: storeDescription(store),
     image: store.bannerUrl || store.logoUrl || undefined,
     telephone: store.phone || store.contactPhones?.[0]?.phone || undefined,

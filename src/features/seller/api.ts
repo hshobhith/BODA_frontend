@@ -19,6 +19,7 @@ import type {
   StoreContactPhone,
   StoreDeliveryMode,
   StoreDeliverySpeed,
+  StoreSocialLink,
   StoreStatus,
   StoreType,
   StoreWorkingHour,
@@ -46,6 +47,8 @@ export interface CreateStorePayload {
   contactPhones?: StoreContactPhone[];
   whatsappNumber?: string;
   email: string;
+  websiteUrl?: string;
+  socialLinks?: StoreSocialLink[];
   addressLine: string;
   city: string;
   state: string;

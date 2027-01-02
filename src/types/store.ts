@@ -72,6 +72,11 @@ export interface StoreContactPhone {
   phone: string;
 }
 
+export interface StoreSocialLink {
+  label: string;
+  url: string;
+}
+
 export interface Store {
   id: string;
   sellerId?: string;
@@ -91,6 +96,8 @@ export interface Store {
   whatsappVerifiedAt?: string | null;
   whatsappNotificationsEnabled?: boolean;
   email?: string | null;
+  websiteUrl?: string | null;
+  socialLinks?: StoreSocialLink[] | null;
   addressLine?: string | null;
   city?: string | null;
   state?: string | null;

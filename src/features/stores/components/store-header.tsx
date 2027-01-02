@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { BadgeCheck, Heart, Mail, MapPin, Phone } from "lucide-react";
+import { BadgeCheck, ExternalLink, Globe, Heart, Mail, MapPin, Phone } from "lucide-react";
 import { toast } from "sonner";
 
 import { RatingStars } from "@/components/shared/rating-stars";
@@ -10,6 +10,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ROUTES } from "@/constants/routes";
 import { useToggleWishlist, useWishlistCheck } from "@/features/wishlist/hooks";
+import { safeExternalHref } from "@/lib/url";
 import { cn } from "@/lib/utils";
 import { useAuthStore } from "@/store/auth-store";
 import { STORE_TYPE_META, type Store } from "@/types/store";
@@ -60,6 +61,19 @@ export function StoreHeader({ store, className }: StoreHeaderProps) {
   const address = [store.addressLine, store.city, store.state, store.pincode]
     .filter(Boolean)
     .join(", ");
+  const websiteHref = safeExternalHref(store.websiteUrl);
+  const websiteHost = websiteHref
+    ? (() => {
+        try {
+          return new URL(websiteHref).hostname.replace(/^www\./i, "");
+        } catch {
+          return "Website";
+        }
+      })()
+    : null;
+  const socialLinks = (store.socialLinks ?? [])
+    .map((entry) => ({ label: entry.label, href: safeExternalHref(entry.url) }))
+    .filter((entry): entry is { label: string; href: string } => Boolean(entry.href));
 
   return (
     <div className={cn("flex flex-col", className)}>
@@ -164,6 +178,35 @@ export function StoreHeader({ store, className }: StoreHeaderProps) {
               </a>
             )}
           </div>
+
+          {(websiteHref || socialLinks.length > 0) && (
+            <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+              {websiteHref && (
+                <a
+                  href={websiteHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-2.5 py-0.5 text-xs font-medium text-foreground transition-colors hover:bg-muted"
+                >
+                  <Globe className="size-3.5 shrink-0 text-primary" />
+                  {websiteHost || "Website"}
+                  <ExternalLink className="size-3 shrink-0 text-muted-foreground" />
+                </a>
+              )}
+              {socialLinks.map((link, idx) => (
+                <a
+                  key={`${link.href}-${idx}`}
+                  href={link.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-2.5 py-0.5 text-xs font-medium text-foreground transition-colors hover:bg-muted"
+                >
+                  {link.label}
+                  <ExternalLink className="size-3 shrink-0 text-muted-foreground" />
+                </a>
+              ))}
+            </div>
+          )}
         </div>
       </div>
 

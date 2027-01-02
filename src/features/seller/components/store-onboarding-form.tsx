@@ -19,9 +19,11 @@ import { Textarea } from "@/components/ui/textarea";
 import type { CreateStorePayload } from "../api";
 import { useCreateStore } from "../hooks";
 import { STORE_VISIBILITY_OPTIONS, storeSchema, type StoreFormValues } from "../schemas";
+import { normalizeClientHttpUrl } from "@/lib/url";
 import { normalizeClientPhone } from "@/lib/validators/auth";
 import { STORE_TYPE_META, type Store } from "@/types/store";
 import { ContactPhonesField } from "./contact-phones-field";
+import { OnlineLinksField } from "./online-links-field";
 import { StoreLocationSection, useStoreLocation } from "./store-location-section";
 import { StoreTypeField } from "./store-type-field";
 
@@ -71,6 +73,8 @@ export function StoreOnboardingForm({
       contactPhones: [{ label: "Primary", phone: "" }],
       whatsappNumber: "",
       email: "",
+      websiteUrl: "",
+      socialLinks: [],
       addressLine: "",
       city: "",
       state: "",
@@ -91,10 +95,16 @@ export function StoreOnboardingForm({
       label: entry.label.trim(),
       phone: normalizeClientPhone(entry.phone),
     }));
+    const normalizedSocialLinks = values.socialLinks.map((entry) => ({
+      label: entry.label.trim(),
+      url: normalizeClientHttpUrl(entry.url),
+    }));
     const payload: CreateStorePayload = {
       ...values,
       phone: normalizedPhones[0]?.phone || normalizeClientPhone(values.phone || ""),
       contactPhones: normalizedPhones,
+      websiteUrl: values.websiteUrl?.trim() ? normalizeClientHttpUrl(values.websiteUrl) : undefined,
+      socialLinks: normalizedSocialLinks.length > 0 ? normalizedSocialLinks : undefined,
       whatsappNumber: values.whatsappNumber?.trim()
         ? normalizeClientPhone(values.whatsappNumber)
         : undefined,
@@ -225,6 +235,8 @@ export function StoreOnboardingForm({
             <FieldError errors={[form.formState.errors.whatsappNumber]} />
           </Field>
         </div>
+
+        <OnlineLinksField form={form} />
 
         <Button type="submit" disabled={pending} className="w-full">
           {pending && <Loader2 className="size-4 animate-spin" />}
