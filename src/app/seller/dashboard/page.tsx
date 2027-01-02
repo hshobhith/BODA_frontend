@@ -1,7 +1,18 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
-import { CheckCircle2, Clock, MessageCircle, PackageSearch, ShieldAlert } from "lucide-react";
+import {
+  BarChart3,
+  CheckCircle2,
+  ClipboardList,
+  Clock,
+  MessageCircle,
+  PackageSearch,
+  Plus,
+  ReceiptText,
+  ShieldAlert,
+} from "lucide-react";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -10,6 +21,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ROUTES } from "@/constants/routes";
 import { AnalyticsOverview } from "@/features/seller/components/analytics-overview";
+import { RecordOfflineSaleDialog } from "@/features/seller/components/record-offline-sale-dialog";
 import { StoreRejectedNotice } from "@/features/seller/components/store-rejected-notice";
 import { StoreShareCard } from "@/features/seller/components/store-share-card";
 import { WhatsappVerificationCard } from "@/features/seller/components/whatsapp-verification-card";
@@ -63,6 +75,7 @@ function StoreApprovalBanner({ store }: { store: Store }) {
 }
 
 export default function SellerDashboardPage() {
+  const [posOpen, setPosOpen] = useState(false);
   const selectedStoreId = useSelectedStoreId();
   const storeQuery = useMyStore(Boolean(selectedStoreId), selectedStoreId);
   const recentOrdersQuery = useSellerOrders({ limit: 5, storeId: selectedStoreId });
@@ -78,14 +91,45 @@ export default function SellerDashboardPage() {
     );
   }
 
+  const isService = store.storeType === "service";
   const recentOrders = recentOrdersQuery.data?.data ?? [];
   const customerRequests = requestsQuery.data?.data ?? [];
 
   return (
     <div className="flex flex-col gap-6">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight text-foreground">{store.name}</h1>
-        <p className="mt-1 text-sm text-muted-foreground">Here&apos;s how your store is doing.</p>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight text-foreground">{store.name}</h1>
+          <p className="mt-1 text-sm text-muted-foreground">
+            {isService
+              ? "Manage your service bookings, billing, and schedule."
+              : "Here's how your store is doing."}
+          </p>
+        </div>
+        <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
+          <Button type="button" size="sm" onClick={() => setPosOpen(true)} className="gap-1.5">
+            <ReceiptText className="size-4" />
+            New POS bill
+          </Button>
+          <Button asChild size="sm" variant="outline" className="gap-1.5">
+            <Link href={ROUTES.sellerAnalytics}>
+              <BarChart3 className="size-4" />
+              Sales &amp; Billing
+            </Link>
+          </Button>
+          <Button asChild size="sm" variant="outline" className="gap-1.5">
+            <Link href={ROUTES.sellerOrders}>
+              <ClipboardList className="size-4" />
+              {isService ? "Bookings" : "Orders"}
+            </Link>
+          </Button>
+          <Button asChild size="sm" variant="outline" className="gap-1.5">
+            <Link href={ROUTES.sellerProductNew}>
+              <Plus className="size-4" />
+              {isService ? "Add service" : "Add product"}
+            </Link>
+          </Button>
+        </div>
       </div>
 
       <StoreApprovalBanner store={store} />
@@ -160,11 +204,13 @@ export default function SellerDashboardPage() {
         ) : (
           <div className="flex flex-col gap-3">
             {recentOrders.map((order) => (
-              <OrderCard key={order.id} order={order} />
+              <OrderCard key={order.id} order={order} showCustomer />
             ))}
           </div>
         )}
       </div>
+
+      <RecordOfflineSaleDialog storeId={store.id} open={posOpen} onOpenChange={setPosOpen} />
     </div>
   );
 }

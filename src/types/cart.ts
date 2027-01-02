@@ -1,12 +1,10 @@
 import type { FoodType, ProductDeliveryType } from "@/types/product";
+import type { StoreType } from "@/types/store";
 
 /**
  * The `product` embedded in a cart item is a LIGHTER shape than the full
- * `Product` type used on browse/detail pages — confirmed live against
- * GET /cart: no `images`, no nested `store`/`category` objects (just the raw
- * `storeId`/`categoryId`). Cart rows fall back to a placeholder icon instead
- * of a product image because of this; wiring a thumbnail through would need
- * a small backend change to include at least the primary image.
+ * `Product` type used on browse/detail pages — GET /cart includes basic store
+ * attribution and the primary image alongside core product fields.
  */
 export interface CartProductSummary {
   id: string;
@@ -27,8 +25,17 @@ export interface CartProductSummary {
   foodType?: FoodType | null;
   requiresPrescription?: boolean;
   expiryDate?: string | null;
+  durationMins?: number | null;
+  priceUnit?: string | null;
   /** The product's own choice; see features/products/delivery.ts for what applies. */
   deliveryType?: ProductDeliveryType | null;
+  images?: { id: string; url: string; sortOrder: number }[];
+  store?: {
+    id: string;
+    name: string;
+    slug: string;
+    storeType?: StoreType;
+  };
 }
 
 /** A chosen add-on, resolved against the product's current menu. */

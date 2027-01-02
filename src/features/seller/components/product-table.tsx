@@ -18,6 +18,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
 import {
   Dialog,
   DialogContent,
@@ -52,7 +53,14 @@ import { ROUTES } from "@/constants/routes";
 import { useCategoryTree } from "@/features/categories/hooks";
 import { useDebounce } from "@/hooks/use-debounce";
 import type { Product, ProductStatus } from "@/types/product";
-import { useArchiveProduct, useDuplicateProduct, useInventoryHistory, useSellerProducts } from "../hooks";
+import type { StoreType } from "@/types/store";
+import {
+  useArchiveProduct,
+  useDuplicateProduct,
+  useInventoryHistory,
+  useSellerProducts,
+  useUpdateProduct,
+} from "../hooks";
 import { flattenCategories } from "../utils";
 import { StockAdjustDialog } from "./stock-adjust-dialog";
 
@@ -152,12 +160,18 @@ function InventoryHistoryDialog({
 
 interface ProductTableProps {
   storeId: string;
+  storeType?: StoreType;
   /** Where "Edit" goes — the seller dashboard by default; the admin console passes its own. */
   editHref?: (productId: string) => string;
 }
 
-/** Seller's own product list — search, status/category filters, and per-row management actions. */
-export function ProductTable({ storeId, editHref = ROUTES.sellerProductEdit }: ProductTableProps) {
+/** Seller's own product list — search, status/category filters, mobile cards + desktop table. */
+export function ProductTable({
+  storeId,
+  storeType = "retail",
+  editHref = ROUTES.sellerProductEdit,
+}: ProductTableProps) {
+  const isService = storeType === "service";
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState<string>(ALL_VALUE);
   const [categoryId, setCategoryId] = useState<string>(ALL_VALUE);
@@ -181,9 +195,58 @@ export function ProductTable({ storeId, editHref = ROUTES.sellerProductEdit }: P
 
   const archiveProduct = useArchiveProduct();
   const duplicateProduct = useDuplicateProduct();
+  const updateProduct = useUpdateProduct();
 
   const products = productsQuery.data?.data ?? [];
   const meta = productsQuery.data?.meta;
+
+  function renderActionsMenu(product: Product) {
+    return (
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button variant="ghost" size="icon" aria-label="Product actions">
+            <MoreHorizontal className="size-4" />
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end">
+          <DropdownMenuItem asChild>
+            <Link href={editHref(product.id)}>Edit</Link>
+          </DropdownMenuItem>
+          {product.trackInventory !== false ? (
+            <>
+              <DropdownMenuItem onClick={() => setStockTarget(product)}>
+                Adjust stock
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => setHistoryTarget(product)}>
+                Inventory history
+              </DropdownMenuItem>
+            </>
+          ) : (
+            <DropdownMenuItem
+              disabled={updateProduct.isPending}
+              onClick={() =>
+                updateProduct.mutate({
+                  id: product.id,
+                  payload: { isAvailable: product.isAvailable === false },
+                })
+              }
+            >
+              {product.isAvailable === false ? "Mark available" : "Mark unavailable"}
+            </DropdownMenuItem>
+          )}
+          <DropdownMenuItem
+            disabled={duplicateProduct.isPending}
+            onClick={() => duplicateProduct.mutate({ id: product.id })}
+          >
+            Duplicate
+          </DropdownMenuItem>
+          <DropdownMenuItem variant="destructive" onClick={() => setArchiveTarget(product)}>
+            Archive
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+    );
+  }
 
   return (
     <div className="flex flex-col gap-4">
@@ -196,7 +259,7 @@ export function ProductTable({ storeId, editHref = ROUTES.sellerProductEdit }: P
               setSearch(e.target.value);
               setPage(1);
             }}
-            placeholder="Search products..."
+            placeholder={isService ? "Search services..." : "Search products..."}
             className="pl-9"
           />
         </div>
@@ -248,98 +311,161 @@ export function ProductTable({ storeId, editHref = ROUTES.sellerProductEdit }: P
       ) : products.length === 0 ? (
         <div className="flex flex-col items-center gap-3 py-16 text-center text-muted-foreground">
           <PackageSearch className="size-10" />
-          <p>No products found.</p>
+          <p>{isService ? "No services found." : "No products found."}</p>
         </div>
       ) : (
-        <div className="overflow-x-auto rounded-lg border border-border">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Product</TableHead>
-                <TableHead className="text-right">Price</TableHead>
-                <TableHead>Stock</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead className="w-10" />
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {products.map((product) => (
-                <TableRow key={product.id}>
-                  <TableCell>
-                    <div className="flex items-center gap-3">
-                      <div className="relative size-10 shrink-0 overflow-hidden rounded-md border border-border bg-muted">
-                        {product.images[0] && (
-                          <Image
-                            src={product.images[0].url}
-                            alt={product.name}
-                            fill
-                            sizes="40px"
-                            className="object-cover"
-                          />
-                        )}
+        <>
+          {/* Mobile card list */}
+          <div className="flex flex-col gap-3 md:hidden">
+            {products.map((product) => (
+              <Card key={product.id}>
+                <CardContent className="flex flex-col gap-3">
+                  <div className="flex items-start gap-3">
+                    <div className="relative size-14 shrink-0 overflow-hidden rounded-md border border-border bg-muted">
+                      {product.images[0] && (
+                        <Image
+                          src={product.images[0].url}
+                          alt={product.name}
+                          fill
+                          sizes="56px"
+                          className="object-cover"
+                        />
+                      )}
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-start justify-between gap-2">
+                        <p className="line-clamp-2 font-medium text-foreground">{product.name}</p>
+                        {renderActionsMenu(product)}
                       </div>
-                      <div className="min-w-0">
-                        <p className="truncate font-medium text-foreground">{product.name}</p>
-                        {product.sku && (
-                          <p className="truncate text-xs text-muted-foreground">SKU: {product.sku}</p>
+                      {product.sku && (
+                        <p className="text-xs text-muted-foreground">SKU: {product.sku}</p>
+                      )}
+                      {!!product.durationMins && (
+                        <p className="text-xs text-muted-foreground">{product.durationMins} min</p>
+                      )}
+                      <div className="mt-1.5 flex flex-wrap items-center gap-2">
+                        <span className="font-semibold text-foreground">
+                          ₹{(product.discountPrice ?? product.price).toFixed(2)}
+                          {product.priceUnit ? ` / ${product.priceUnit}` : ""}
+                        </span>
+                        {product.discountPrice != null && product.discountPrice < product.price && (
+                          <span className="text-xs text-muted-foreground line-through">
+                            ₹{product.price.toFixed(2)}
+                          </span>
                         )}
                       </div>
                     </div>
-                  </TableCell>
-                  <TableCell className="text-right">
-                    {product.discountPrice != null && product.discountPrice < product.price ? (
-                      <div className="flex flex-col items-end">
-                        <span className="font-medium text-foreground">
-                          ₹{product.discountPrice.toFixed(2)}
-                        </span>
-                        <span className="text-xs text-muted-foreground line-through">
-                          ₹{product.price.toFixed(2)}
-                        </span>
-                      </div>
-                    ) : (
-                      <span className="font-medium text-foreground">₹{product.price.toFixed(2)}</span>
-                    )}
-                  </TableCell>
-                  <TableCell>
-                    <StockBadge product={product} />
-                  </TableCell>
-                  <TableCell>
-                    <ProductStatusBadge status={product.status} />
-                  </TableCell>
-                  <TableCell>
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <Button variant="ghost" size="icon" aria-label="Product actions">
-                          <MoreHorizontal className="size-4" />
-                        </Button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end">
-                        <DropdownMenuItem asChild>
-                          <Link href={editHref(product.id)}>Edit</Link>
-                        </DropdownMenuItem>
-                        <DropdownMenuItem onClick={() => setStockTarget(product)}>
-                          Adjust stock
-                        </DropdownMenuItem>
-                        <DropdownMenuItem onClick={() => setHistoryTarget(product)}>
-                          Inventory history
-                        </DropdownMenuItem>
-                        <DropdownMenuItem
-                          disabled={duplicateProduct.isPending}
-                          onClick={() => duplicateProduct.mutate({ id: product.id })}
+                  </div>
+
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/70 pt-2">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <StockBadge product={product} />
+                      <ProductStatusBadge status={product.status} />
+                    </div>
+                    <div className="flex gap-2">
+                      {product.trackInventory !== false ? (
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          className="h-8"
+                          onClick={() => setStockTarget(product)}
                         >
-                          Duplicate
-                        </DropdownMenuItem>
-                        <DropdownMenuItem variant="destructive" onClick={() => setArchiveTarget(product)}>
-                          Archive
-                        </DropdownMenuItem>
-                      </DropdownMenuContent>
-                    </DropdownMenu>
-                  </TableCell>
+                          Stock
+                        </Button>
+                      ) : (
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          className="h-8"
+                          disabled={updateProduct.isPending}
+                          onClick={() =>
+                            updateProduct.mutate({
+                              id: product.id,
+                              payload: { isAvailable: product.isAvailable === false },
+                            })
+                          }
+                        >
+                          {product.isAvailable === false ? "Enable" : "Pause"}
+                        </Button>
+                      )}
+                      <Button asChild size="sm" variant="outline" className="h-8">
+                        <Link href={editHref(product.id)}>Edit</Link>
+                      </Button>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+
+          {/* Desktop table */}
+          <div className="hidden overflow-x-auto rounded-lg border border-border md:block">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>{isService ? "Service" : "Product"}</TableHead>
+                  <TableHead className="text-right">Price</TableHead>
+                  <TableHead>{isService ? "Availability" : "Stock"}</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead className="w-10" />
                 </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </div>
+              </TableHeader>
+              <TableBody>
+                {products.map((product) => (
+                  <TableRow key={product.id}>
+                    <TableCell>
+                      <div className="flex items-center gap-3">
+                        <div className="relative size-10 shrink-0 overflow-hidden rounded-md border border-border bg-muted">
+                          {product.images[0] && (
+                            <Image
+                              src={product.images[0].url}
+                              alt={product.name}
+                              fill
+                              sizes="40px"
+                              className="object-cover"
+                            />
+                          )}
+                        </div>
+                        <div className="min-w-0">
+                          <p className="truncate font-medium text-foreground">{product.name}</p>
+                          {product.sku && (
+                            <p className="truncate text-xs text-muted-foreground">SKU: {product.sku}</p>
+                          )}
+                        </div>
+                      </div>
+                    </TableCell>
+                    <TableCell className="text-right">
+                      {product.discountPrice != null && product.discountPrice < product.price ? (
+                        <div className="flex flex-col items-end">
+                          <span className="font-medium text-foreground">
+                            ₹{product.discountPrice.toFixed(2)}
+                          </span>
+                          <span className="text-xs text-muted-foreground line-through">
+                            ₹{product.price.toFixed(2)}
+                          </span>
+                        </div>
+                      ) : (
+                        <span className="font-medium text-foreground">
+                          ₹{product.price.toFixed(2)}
+                          {product.priceUnit ? ` / ${product.priceUnit}` : ""}
+                        </span>
+                      )}
+                    </TableCell>
+                    <TableCell>
+                      <StockBadge product={product} />
+                    </TableCell>
+                    <TableCell>
+                      <ProductStatusBadge status={product.status} />
+                    </TableCell>
+                    <TableCell>{renderActionsMenu(product)}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
+        </>
       )}
 
       {meta && meta.totalPages > 1 && (

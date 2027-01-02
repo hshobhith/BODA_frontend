@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect } from "react";
+import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { Download, XCircle } from "lucide-react";
+import { ArrowLeft, Download, Phone, XCircle } from "lucide-react";
 
 import {
   AlertDialog,
@@ -15,12 +16,14 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ROUTES } from "@/constants/routes";
 import { OrderItemsTable } from "@/features/orders/components/order-items-table";
 import { OrderStatusBadge } from "@/features/orders/components/order-status-badge";
+import { OrderStatusControl } from "@/features/orders/components/order-status-control";
 import { OrderTimeline } from "@/features/orders/components/order-timeline";
 import { PrescriptionPanel } from "@/features/orders/components/prescription-panel";
 import { useCancelOrder, useDownloadInvoice, useOrder, useOrderTimeline } from "@/features/orders/hooks";
@@ -37,7 +40,8 @@ export default function OrderDetailPage() {
   const router = useRouter();
   const hasMounted = useHasMounted();
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
-  const role = useAuthStore((state) => state.user?.role);
+  const user = useAuthStore((state) => state.user);
+  const role = user?.role;
 
   const orderQuery = useOrder(params.id);
   const timelineQuery = useOrderTimeline(params.id);
@@ -73,22 +77,40 @@ export default function OrderDetailPage() {
   }
 
   const storeType = order.store.storeType;
+  const isOwningSeller =
+    role === "seller" && (!order.store.sellerId || order.store.sellerId === user?.id);
+  const isSellerOrAdmin = role === "admin" || isOwningSeller;
   const canCancel = (
     storeType === "restaurant" && role === "customer"
       ? RESTAURANT_CANCELLABLE_STATUSES
       : CANCELLABLE_STATUSES
   ).has(order.status);
   const hasPrescription = !!order.prescriptionStatus && order.prescriptionStatus !== "not_required";
+  const customerPhone = order.guestPhone || order.customer?.phone;
+  const storePhones =
+    order.store.contactPhones && order.store.contactPhones.length > 0
+      ? order.store.contactPhones
+      : order.store.phone
+        ? [{ label: "Phone", phone: order.store.phone }]
+        : [];
 
   return (
     <div className="mx-auto grid max-w-5xl gap-6 px-4 py-8 sm:px-6 lg:grid-cols-3 lg:px-8">
       <div className="flex min-w-0 flex-col gap-6 lg:col-span-2">
         <div>
+          <Link
+            href={role === "seller" ? ROUTES.sellerOrders : ROUTES.orders}
+            className="mb-2 inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground hover:text-foreground"
+          >
+            <ArrowLeft className="size-3.5" />
+            {role === "seller" ? "Back to seller orders" : "Back to my orders"}
+          </Link>
           <div className="flex flex-wrap items-center gap-2 sm:gap-3">
             <h1 className="break-all text-xl font-semibold tracking-tight text-foreground sm:text-2xl">
               {order.orderNumber}
             </h1>
             <OrderStatusBadge status={order.status} storeType={storeType} />
+            {order.channel === "pos" && <Badge variant="secondary">In-store POS</Badge>}
           </div>
           <p className="mt-1 text-sm text-muted-foreground">
             Placed on {new Date(order.placedAt).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}
@@ -156,6 +178,17 @@ export default function OrderDetailPage() {
       </div>
 
       <div className="flex min-w-0 flex-col gap-4">
+        {isSellerOrAdmin && (
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-base">Manage order</CardTitle>
+            </CardHeader>
+            <CardContent className="flex flex-col gap-3">
+              <OrderStatusControl order={order} variant="detail" />
+            </CardContent>
+          </Card>
+        )}
+
         <Card>
           <CardHeader>
             <CardTitle className="text-base">
@@ -169,21 +202,51 @@ export default function OrderDetailPage() {
             </CardTitle>
           </CardHeader>
           <CardContent className="flex flex-col gap-2 text-sm">
-            <p className="font-medium text-foreground">{order.store.name}</p>
+            <Link
+              href={ROUTES.storeDetail(order.store.slug || order.store.id)}
+              className="font-medium text-foreground hover:underline"
+            >
+              {order.store.name}
+            </Link>
             <p className="break-words text-muted-foreground">
               {order.store.addressLine}, {order.store.city}, {order.store.state}{" "}
               {order.store.pincode}
             </p>
+            {(order.gstNumberSnapshot || order.store.gstNumber) && (
+              <p className="text-xs text-muted-foreground">
+                GSTIN: {order.gstNumberSnapshot || order.store.gstNumber}
+              </p>
+            )}
+            {storePhones.length > 0 && (
+              <div className="mt-1 flex flex-wrap gap-1.5">
+                {storePhones.map((cp, idx) => (
+                  <a
+                    key={`${cp.phone}-${idx}`}
+                    href={`tel:${cp.phone}`}
+                    className="inline-flex items-center gap-1 rounded-full border border-border px-2.5 py-1 text-xs font-medium text-foreground hover:bg-muted"
+                  >
+                    <Phone className="size-3" />
+                    {storePhones.length > 1 || cp.label.toLowerCase() !== "primary"
+                      ? `${cp.label}: ${cp.phone}`
+                      : cp.phone}
+                  </a>
+                ))}
+              </div>
+            )}
             {(order.guestName || order.guestPhone || order.customer) && (
-              <div className="mt-2">
+              <div className="mt-2 border-t border-border/60 pt-2">
                 <p className="font-medium text-foreground">Customer</p>
                 <p className="break-words text-muted-foreground">
                   {order.customer?.fullName ?? order.guestName ?? "Walk-in customer"}
                 </p>
-                {(order.guestPhone || order.customer?.phone) && (
-                  <p className="text-xs text-muted-foreground">
-                    {order.guestPhone || order.customer?.phone}
-                  </p>
+                {customerPhone && (
+                  <a
+                    href={`tel:${customerPhone}`}
+                    className="mt-0.5 inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
+                  >
+                    <Phone className="size-3" />
+                    {customerPhone}
+                  </a>
                 )}
               </div>
             )}
@@ -228,7 +291,7 @@ export default function OrderDetailPage() {
           <Download className="size-4" /> Download invoice
         </Button>
 
-        {canCancel && (
+        {!isSellerOrAdmin && canCancel && (
           <AlertDialog>
             <AlertDialogTrigger asChild>
               <Button variant="outline" size="lg" className="h-10 gap-2 text-destructive hover:text-destructive">

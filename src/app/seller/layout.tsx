@@ -24,7 +24,38 @@ const NAV_ITEMS = [
   { href: ROUTES.sellerReviews, label: "Reviews", icon: MessageSquareText },
 ] as const;
 
-function SellerNavLinks({ pathname }: { pathname: string }) {
+function SellerNavLinks({
+  pathname,
+  variant = "sidebar",
+}: {
+  pathname: string;
+  variant?: "sidebar" | "pills";
+}) {
+  if (variant === "pills") {
+    return (
+      <nav aria-label="Seller tools" className="flex gap-1.5 overflow-x-auto pb-1">
+        {NAV_ITEMS.map((item) => {
+          const isActive = pathname === item.href || pathname.startsWith(`${item.href}/`);
+          return (
+            <Link
+              key={item.href}
+              href={item.href}
+              className={cn(
+                "flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium whitespace-nowrap transition-colors",
+                isActive
+                  ? "border-primary bg-primary text-primary-foreground"
+                  : "border-border bg-card text-muted-foreground hover:bg-muted hover:text-foreground"
+              )}
+            >
+              <item.icon className="size-3.5" />
+              {item.label}
+            </Link>
+          );
+        })}
+      </nav>
+    );
+  }
+
   return (
     <nav className="flex flex-col gap-1">
       {NAV_ITEMS.map((item) => {
@@ -124,7 +155,7 @@ export default function SellerLayout({ children }: { children: React.ReactNode }
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 py-6 sm:px-6 lg:flex-row lg:px-8">
+    <div className="mx-auto flex w-full max-w-7xl flex-col gap-4 px-4 py-4 sm:px-6 sm:py-6 lg:flex-row lg:gap-6 lg:px-8">
       <aside className="hidden shrink-0 lg:block lg:w-56">
         <div className="sticky top-20 flex flex-col gap-4">
           <StoreSwitcher />
@@ -135,10 +166,11 @@ export default function SellerLayout({ children }: { children: React.ReactNode }
         </div>
       </aside>
 
-      {/* Phones and tablets: the sections are in the bottom tab bar (MobileTabBar),
-          so only the store switcher is needed up here. */}
-      <div className="lg:hidden">
+      {/* Phones and tablets: keep all seller tools (including Sales & Billing
+          and Reviews) one tap away right below the store switcher. */}
+      <div className="flex flex-col gap-3 lg:hidden">
         <StoreSwitcher />
+        <SellerNavLinks pathname={pathname} variant="pills" />
       </div>
 
       <main className="min-w-0 flex-1">{children}</main>

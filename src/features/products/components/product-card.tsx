@@ -100,7 +100,7 @@ export function ProductCard({ product, className }: ProductCardProps) {
             </Badge>
           )}
         </div>
-        <div className="flex flex-col gap-1 px-4 pb-4">
+        <div className="flex flex-col gap-1 px-3 pb-3 sm:px-4 sm:pb-4">
           <p className="line-clamp-1 text-xs text-muted-foreground">{product.store.name}</p>
           <h3 className="line-clamp-2 text-sm font-medium text-foreground">
             {product.foodType && (
@@ -109,9 +109,14 @@ export function ProductCard({ product, className }: ProductCardProps) {
             {product.name}
           </h3>
           <RatingStars rating={product.avgRating ?? 0} reviewCount={product.reviewCount} />
-          <div className="mt-1 flex items-center gap-2">
+          <div className="mt-1 flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5">
             <span className="text-sm font-semibold text-foreground">
               ₹{(hasDiscount ? product.discountPrice! : product.price).toLocaleString()}
+              {product.priceUnit && (
+                <span className="ml-0.5 text-xs font-normal text-muted-foreground">
+                  / {product.priceUnit}
+                </span>
+              )}
             </span>
             {hasDiscount && (
               <span className="text-xs text-muted-foreground line-through">

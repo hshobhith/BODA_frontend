@@ -74,9 +74,9 @@ export default function MyOrdersPage() {
           setPage(1);
         }}
       >
-        <TabsList className="h-auto w-full flex-wrap justify-start gap-1 p-1">
+        <TabsList className="h-auto w-full flex-nowrap justify-start gap-1 overflow-x-auto p-1 sm:flex-wrap">
           {STATUS_TABS.map((tab) => (
-            <TabsTrigger key={tab.value} value={tab.value} className="flex-none px-2.5">
+            <TabsTrigger key={tab.value} value={tab.value} className="shrink-0 px-2.5">
               {tab.label}
             </TabsTrigger>
           ))}

@@ -146,9 +146,9 @@ export function StoreHeader({ store, className }: StoreHeaderProps) {
               <a
                 key={`${cp.phone}-${idx}`}
                 href={`tel:${cp.phone}`}
-                className="flex items-center gap-1.5 hover:text-foreground"
+                className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-2.5 py-0.5 text-xs font-medium text-foreground transition-colors hover:bg-muted"
               >
-                <Phone className="size-4 shrink-0" />
+                <Phone className="size-3.5 shrink-0 text-primary" />
                 {arr.length > 1 || cp.label.toLowerCase() !== "primary"
                   ? `${cp.label}: ${cp.phone}`
                   : cp.phone}

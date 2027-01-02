@@ -5,6 +5,8 @@ import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useState, type FormEvent } from "react";
 import {
+  BarChart3,
+  ClipboardList,
   Heart,
   LayoutGrid,
   ListOrdered,
@@ -216,7 +218,7 @@ function SearchBarFallback({ className }: { className?: string }) {
       <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
       <Input
         type="search"
-        placeholder="Search for stores, products, or categories"
+        placeholder="Search stores & products..."
         className="h-10 w-full rounded-full pl-9"
         aria-label="Search"
         disabled
@@ -250,7 +252,7 @@ function SearchBarInner({
         type="search"
         value={query}
         onChange={(e) => setQuery(e.target.value)}
-        placeholder="Search for stores, products, or categories"
+        placeholder="Search stores & products..."
         className="h-10 w-full rounded-full pl-9"
         aria-label="Search"
       />
@@ -382,12 +384,26 @@ function UserMenu() {
           </Link>
         </DropdownMenuItem>
         {user?.role === "seller" && (
-          <DropdownMenuItem asChild>
-            <Link href={ROUTES.sellerDashboard}>
-              <LayoutGrid className="mr-1.5 size-4" />
-              Seller Dashboard
-            </Link>
-          </DropdownMenuItem>
+          <>
+            <DropdownMenuItem asChild>
+              <Link href={ROUTES.sellerDashboard}>
+                <LayoutGrid className="mr-1.5 size-4" />
+                Seller Dashboard
+              </Link>
+            </DropdownMenuItem>
+            <DropdownMenuItem asChild>
+              <Link href={ROUTES.sellerAnalytics}>
+                <BarChart3 className="mr-1.5 size-4" />
+                Sales &amp; Billing
+              </Link>
+            </DropdownMenuItem>
+            <DropdownMenuItem asChild>
+              <Link href={ROUTES.sellerOrders}>
+                <ClipboardList className="mr-1.5 size-4" />
+                Manage Orders
+              </Link>
+            </DropdownMenuItem>
+          </>
         )}
         {user?.role === "admin" && (
           <DropdownMenuItem asChild>
@@ -494,6 +510,26 @@ function MobileNav() {
                     {dashboard.label}
                   </Link>
                 </SheetClose>
+              )}
+              {role === "seller" && (
+                <>
+                  <SheetClose asChild>
+                    <Link
+                      href={ROUTES.sellerAnalytics}
+                      className="rounded-md px-2 py-2.5 text-sm font-medium hover:bg-muted"
+                    >
+                      Sales &amp; Billing
+                    </Link>
+                  </SheetClose>
+                  <SheetClose asChild>
+                    <Link
+                      href={ROUTES.sellerOrders}
+                      className="rounded-md px-2 py-2.5 text-sm font-medium hover:bg-muted"
+                    >
+                      Seller orders
+                    </Link>
+                  </SheetClose>
+                </>
               )}
               <SheetClose asChild>
                 <Link

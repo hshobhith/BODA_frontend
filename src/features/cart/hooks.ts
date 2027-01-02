@@ -1,8 +1,10 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
+import { ROUTES } from "@/constants/routes";
 import { cartApi } from "./api";
 import { useAuthStore } from "@/store/auth-store";
 import type { ApiError } from "@/types/api";
@@ -60,12 +62,18 @@ function useInvalidateCart() {
 
 export function useAddToCart() {
   const invalidate = useInvalidateCart();
+  const router = useRouter();
 
   return useMutation({
     mutationFn: (payload: AddToCartPayload) => cartApi.addItem(payload),
     onSuccess: () => {
       invalidate();
-      toast.success("Added to cart.");
+      toast.success("Added to cart.", {
+        action: {
+          label: "View cart",
+          onClick: () => router.push(ROUTES.cart),
+        },
+      });
     },
     onError: (error) => toast.error(errorMessage(error, "Could not add this item to your cart.")),
   });

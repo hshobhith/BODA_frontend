@@ -150,9 +150,9 @@ export function ProductDetailClient({
   const hasDiscount =
     typeof product.discountPrice === "number" && product.discountPrice < product.price;
 
-  function handleAddToCart() {
+  async function handleAddToCart(redirectToCheckout = false) {
     if (!isAuthenticated) {
-      toast.error("Log in to add items to your cart.", {
+      toast.error(isService ? "Log in to book this service." : "Log in to add items to your cart.", {
         action: { label: "Log in", onClick: () => router.push(ROUTES.login) },
       });
       return;
@@ -161,12 +161,19 @@ export function ProductDetailClient({
       toast.error(addonError);
       return;
     }
-    addToCart.mutate({
-      productId: product!.id,
-      variantId: selectedVariant?.id,
-      addonOptionIds: Object.values(addonSelection).flat(),
-      quantity,
-    });
+    try {
+      await addToCart.mutateAsync({
+        productId: product!.id,
+        variantId: selectedVariant?.id,
+        addonOptionIds: Object.values(addonSelection).flat(),
+        quantity,
+      });
+      if (redirectToCheckout) {
+        router.push(`${ROUTES.checkout}?storeId=${product!.store.id}`);
+      }
+    } catch {
+      // Error toast already handled by useAddToCart.
+    }
   }
 
   function handleWishlistClick() {
@@ -279,7 +286,9 @@ export function ProductDetailClient({
           )}
 
           <div className="flex flex-col gap-1.5">
-            <span className="text-sm font-medium text-foreground">Quantity</span>
+            <span className="text-sm font-medium text-foreground">
+              {isService ? "Sessions / Quantity" : "Quantity"}
+            </span>
             <div className="flex w-fit items-center rounded-md border border-input">
               <Button
                 type="button"
@@ -307,15 +316,38 @@ export function ProductDetailClient({
           </div>
 
           <div className="flex flex-wrap gap-2 pt-1">
-            <Button
-              className="flex-1 gap-2"
-              size="lg"
-              disabled={!!unavailable || addToCart.isPending}
-              onClick={handleAddToCart}
-            >
-              <ShoppingCart className="size-4" />
-              {unavailable ?? (isService ? "Book service" : "Add to cart")}
-            </Button>
+            {isService ? (
+              <>
+                <Button
+                  className="flex-1 gap-2"
+                  size="lg"
+                  disabled={!!unavailable || addToCart.isPending}
+                  onClick={() => void handleAddToCart(true)}
+                >
+                  <CalendarClock className="size-4" />
+                  {unavailable ?? "Book service"}
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="lg"
+                  disabled={!!unavailable || addToCart.isPending}
+                  onClick={() => void handleAddToCart(false)}
+                >
+                  Add to cart
+                </Button>
+              </>
+            ) : (
+              <Button
+                className="flex-1 gap-2"
+                size="lg"
+                disabled={!!unavailable || addToCart.isPending}
+                onClick={() => void handleAddToCart(false)}
+              >
+                <ShoppingCart className="size-4" />
+                {unavailable ?? "Add to cart"}
+              </Button>
+            )}
             <Button
               type="button"
               variant="outline"

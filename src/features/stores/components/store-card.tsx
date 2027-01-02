@@ -103,7 +103,7 @@ export function StoreCard({ store, className }: StoreCardProps) {
           )}
           <StoreWishlistButton store={store} />
         </div>
-        <div className="flex flex-col gap-1.5 px-4 pb-4">
+        <div className="flex flex-col gap-1.5 px-3 pb-3 sm:px-4 sm:pb-4">
           <div className="flex items-start justify-between gap-2">
             <h3 className="line-clamp-1 text-sm font-semibold text-foreground">{store.name}</h3>
             {store.isVerified && (

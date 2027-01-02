@@ -21,7 +21,12 @@ export function ProductGallery({ images, productName, className }: ProductGaller
 
   return (
     <div className={cn("flex flex-col gap-3", className)}>
-      <div className="relative aspect-square w-full overflow-hidden rounded-lg border border-border bg-muted">
+      <div
+        className={cn(
+          "relative w-full overflow-hidden rounded-lg border border-border bg-muted",
+          active ? "aspect-square" : "aspect-[16/9] lg:aspect-square"
+        )}
+      >
         {active ? (
           <Image
             key={active.url}
@@ -33,8 +38,9 @@ export function ProductGallery({ images, productName, className }: ProductGaller
             className="object-contain"
           />
         ) : (
-          <div className="flex size-full items-center justify-center">
-            <ImageOff className="size-10 text-muted-foreground" />
+          <div className="flex size-full flex-col items-center justify-center gap-1.5 text-muted-foreground">
+            <ImageOff className="size-8" />
+            <span className="text-xs">No image available</span>
           </div>
         )}
       </div>

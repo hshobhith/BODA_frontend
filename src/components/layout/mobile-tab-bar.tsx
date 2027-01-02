@@ -3,12 +3,12 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
+  BarChart3,
   ClipboardList,
   Home,
   LayoutDashboard,
   LayoutGrid,
   ListOrdered,
-  MessageSquareText,
   Package,
   ShoppingCart,
   Store as StoreIcon,
@@ -58,16 +58,16 @@ const SELLER_TABS: Tab[] = [
     isActive: (p) => under(p, ROUTES.sellerOrders),
   },
   {
+    href: ROUTES.sellerAnalytics,
+    label: "Billing",
+    icon: BarChart3,
+    isActive: (p) => under(p, ROUTES.sellerAnalytics),
+  },
+  {
     href: ROUTES.sellerProducts,
     label: "Products",
     icon: Package,
     isActive: (p) => under(p, ROUTES.sellerProducts),
-  },
-  {
-    href: ROUTES.sellerReviews,
-    label: "Reviews",
-    icon: MessageSquareText,
-    isActive: (p) => under(p, ROUTES.sellerReviews),
   },
   {
     href: ROUTES.sellerStore,

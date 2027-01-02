@@ -19,14 +19,20 @@ import { useAuthStore } from "@/store/auth-store";
 import type { CartItem } from "@/types/cart";
 
 function groupByStore(items: CartItem[]) {
-  const groups = new Map<string, { storeId: string; storeSlug: string; items: CartItem[] }>();
+  const groups = new Map<
+    string,
+    { storeId: string; storeSlug: string; storeName?: string; storeType?: string; items: CartItem[] }
+  >();
   for (const item of items) {
     const key = item.product.storeId;
     if (!groups.has(key)) {
-      // The lightweight cart product summary doesn't include the store's
-      // slug, only its id — see the note in types/cart.ts. We fall back to
-      // linking by id in product links where a slug isn't available.
-      groups.set(key, { storeId: key, storeSlug: key, items: [] });
+      groups.set(key, {
+        storeId: key,
+        storeSlug: item.product.store?.slug || key,
+        storeName: item.product.store?.name,
+        storeType: item.product.store?.storeType,
+        items: [],
+      });
     }
     groups.get(key)!.items.push(item);
   }
@@ -102,7 +108,15 @@ export default function CartPage() {
               <div key={group.storeId} className="grid gap-4 lg:grid-cols-3">
                 <Card className="lg:col-span-2">
                   <CardHeader>
-                    <CardTitle className="text-base">Items</CardTitle>
+                    <CardTitle className="text-base">
+                      {group.storeName ? (
+                        <Link href={ROUTES.storeDetail(group.storeSlug)} className="hover:underline">
+                          {group.storeName}
+                        </Link>
+                      ) : (
+                        "Items"
+                      )}
+                    </CardTitle>
                   </CardHeader>
                   <CardContent>
                     {group.items.map((item) => (
@@ -112,6 +126,7 @@ export default function CartPage() {
                 </Card>
                 <CartSummary
                   storeId={group.storeId}
+                  storeType={group.storeType}
                   subtotal={subtotal}
                   itemCount={group.items.length}
                   hasInsufficientStock={hasInsufficientStock}

@@ -5,7 +5,18 @@ export const cartApi = {
   getCart: () => apiClient.get<CartSummary>("/cart").then((r) => r.data),
 
   getSavedForLater: () =>
-    apiClient.get<CartSummary>("/cart/saved-for-later").then((r) => r.data),
+    apiClient
+      .get<CartItem[] | CartSummary>("/cart/saved-for-later")
+      .then((r): CartSummary =>
+        Array.isArray(r.data)
+          ? {
+              items: r.data,
+              subtotal: 0,
+              hasInsufficientStock: false,
+              hasUnavailableItems: false,
+            }
+          : r.data
+      ),
 
   getCount: () => apiClient.get<{ count: number }>("/cart/count").then((r) => r.data),
 

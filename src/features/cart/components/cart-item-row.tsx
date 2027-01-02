@@ -1,12 +1,13 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
-import { AlertTriangle, Minus, Plus, Trash2 } from "lucide-react";
-import { Package } from "lucide-react";
+import { AlertTriangle, Minus, Package, Plus, Trash2 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { ROUTES } from "@/constants/routes";
 import { FoodTypeMark } from "@/features/products/components/product-badges";
+import { resolveUploadUrl } from "@/features/seller/api";
 import { useRemoveCartItem, useToggleSaved, useUpdateCartQuantity } from "../hooks";
 import type { CartItem } from "@/types/cart";
 
@@ -20,16 +21,23 @@ export function CartItemRow({ item, storeSlug, savedForLater = false }: CartItem
   const updateQuantity = useUpdateCartQuantity();
   const toggleSaved = useToggleSaved();
   const removeItem = useRemoveCartItem();
+  const resolvedStoreSlug = item.product.store?.slug || storeSlug;
+  const rawThumb = item.product.images?.[0]?.url;
+  const thumbUrl = rawThumb ? resolveUploadUrl(rawThumb) : null;
 
   return (
     <div className="flex flex-col gap-3 border-b py-4 last:border-b-0 sm:flex-row sm:items-center sm:justify-between">
       <div className="flex items-start gap-3">
-        <div className="flex size-16 shrink-0 items-center justify-center rounded-md bg-muted">
-          <Package className="size-6 text-muted-foreground" />
+        <div className="relative flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-md border border-border/60 bg-muted">
+          {thumbUrl ? (
+            <Image src={thumbUrl} alt={item.product.name} fill sizes="64px" className="object-cover" />
+          ) : (
+            <Package className="size-6 text-muted-foreground" />
+          )}
         </div>
-        <div>
+        <div className="min-w-0">
           <Link
-            href={ROUTES.storeProductDetail(storeSlug, item.productId)}
+            href={ROUTES.storeProductDetail(resolvedStoreSlug, item.product.slug || item.productId)}
             className="font-medium text-foreground hover:underline"
           >
             {item.product.foodType && (
@@ -51,7 +59,8 @@ export function CartItemRow({ item, storeSlug, savedForLater = false }: CartItem
             </p>
           )}
           <p className="mt-1 text-sm text-muted-foreground">
-            &#8377;{item.unitPrice.toFixed(2)} each
+            &#8377;{item.unitPrice.toFixed(2)}
+            {item.product.priceUnit ? ` / ${item.product.priceUnit}` : " each"}
           </p>
           {item.unavailableReason ? (
             <p className="mt-1 flex items-center gap-1 text-xs font-medium text-destructive">

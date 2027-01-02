@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { phoneSchema } from "@/lib/validators/auth";
 
 import { emailSchema, normalizeClientPhone } from "@/lib/validators/auth";
 
@@ -263,7 +264,7 @@ export type PosSaleItemFormValues = z.infer<typeof posSaleItemSchema>;
 export const posSaleSchema = z.object({
   items: z.array(posSaleItemSchema).min(1, "Add at least one item."),
   guestName: z.string().optional(),
-  guestPhone: z.string().optional(),
+  guestPhone: phoneSchema,
   discount: z.number().min(0, "Discount cannot be negative.").optional(),
   paymentMethod: z.enum(["cash", "upi", "card"]),
   applyProductTax: z.boolean(),

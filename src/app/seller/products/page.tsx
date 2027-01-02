@@ -19,33 +19,41 @@ export default function SellerProductsPage() {
     return <Skeleton className="h-96 w-full" />;
   }
 
+  const isService = store.storeType === "service";
+
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-foreground">Products</h1>
+          <h1 className="text-2xl font-semibold tracking-tight text-foreground">
+            {isService ? "Services" : "Products"}
+          </h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            Manage what shoppers see when they browse {store.name}.
+            {isService
+              ? `Manage the services customers can book with ${store.name}.`
+              : `Manage what shoppers see when they browse ${store.name}.`}
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
           <AiCatalogCopilot key={store.id} store={store} />
-          <Button asChild variant="outline">
-            <Link href={`${ROUTES.sellerProductNew}?scan=1`}>
-              <ScanBarcode className="size-4" />
-              Scan barcode
-            </Link>
-          </Button>
+          {!isService && (
+            <Button asChild variant="outline">
+              <Link href={`${ROUTES.sellerProductNew}?scan=1`}>
+                <ScanBarcode className="size-4" />
+                Scan barcode
+              </Link>
+            </Button>
+          )}
           <Button asChild>
             <Link href={ROUTES.sellerProductNew}>
               <Plus className="size-4" />
-              Add product
+              {isService ? "Add service" : "Add product"}
             </Link>
           </Button>
         </div>
       </div>
 
-      <ProductTable storeId={store.id} />
+      <ProductTable storeId={store.id} storeType={store.storeType} />
     </div>
   );
 }

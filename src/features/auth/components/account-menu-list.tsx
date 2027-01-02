@@ -2,7 +2,9 @@
 
 import Link from "next/link";
 import {
+  BarChart3,
   ChevronRight,
+  ClipboardList,
   Heart,
   LayoutGrid,
   ListOrdered,
@@ -47,7 +49,11 @@ export function AccountMenuList({ className }: { className?: string }) {
     <nav aria-label="Account" className={cn("md:hidden", className)}>
       <ul className="divide-y overflow-hidden rounded-xl border bg-card">
         {role === "seller" && (
-          <MenuRow href={ROUTES.sellerDashboard} label="Seller dashboard" icon={LayoutGrid} />
+          <>
+            <MenuRow href={ROUTES.sellerDashboard} label="Seller dashboard" icon={LayoutGrid} />
+            <MenuRow href={ROUTES.sellerAnalytics} label="Sales & Billing" icon={BarChart3} />
+            <MenuRow href={ROUTES.sellerOrders} label="Seller orders" icon={ClipboardList} />
+          </>
         )}
         {role === "admin" && (
           <MenuRow href={ROUTES.adminDashboard} label="Admin dashboard" icon={ShieldCheck} />

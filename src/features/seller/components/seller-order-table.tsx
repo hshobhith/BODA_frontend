@@ -2,27 +2,12 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { Download, FileText, PackageSearch } from "lucide-react";
+import { Download, PackageSearch, Phone } from "lucide-react";
 
 import { PaginationControls } from "@/components/shared/pagination-controls";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   Table,
@@ -34,120 +19,44 @@ import {
 } from "@/components/ui/table";
 import { ROUTES } from "@/constants/routes";
 import { OrderStatusBadge } from "@/features/orders/components/order-status-badge";
-import { PrescriptionPanel } from "@/features/orders/components/prescription-panel";
-import { useDownloadInvoice, useUpdateOrderStatus } from "@/features/orders/hooks";
-import { orderStatusLabel, type Order, type OrderStatus } from "@/types/order";
+import { OrderStatusControl } from "@/features/orders/components/order-status-control";
+import { useDownloadInvoice } from "@/features/orders/hooks";
+import {
+  PAYMENT_METHOD_LABEL,
+  type OrderChannel,
+  type OrderStatus,
+} from "@/types/order";
 import { useSellerOrders } from "../hooks";
-
-/**
- * Valid forward transitions from a given status, trimmed to what makes sense
- * to surface as a one-tap action here (mirrors the backend's
- * `ORDER_STATUS_FLOW`, without trying to fully replicate its validation —
- * the server has the final say if an unexpected transition is attempted).
- */
-function nextStatusOptions(order: Order): OrderStatus[] {
-  const isRestaurantOrService =
-    order.store?.storeType === "restaurant" || order.store?.storeType === "service";
-  switch (order.status) {
-    case "new":
-      return ["processing", "cancelled"];
-    case "processing":
-      return ["packed", "cancelled"];
-    case "packed":
-      if (order.fulfillmentType === "pickup") return ["delivered"];
-      // Food & on-site visits skip courier "shipped".
-      return isRestaurantOrService ? ["out_for_delivery"] : ["shipped", "out_for_delivery"];
-    case "shipped":
-      return ["out_for_delivery", "delivered"];
-    case "out_for_delivery":
-      return ["delivered"];
-    case "delivered":
-      return ["returned"];
-    case "returned":
-      return ["refunded"];
-    default:
-      return [];
-  }
-}
-
-function PrescriptionReviewDialog({ order }: { order: Order }) {
-  const [open, setOpen] = useState(false);
-  return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>
-        <Button size="sm" variant="outline" className="h-9 gap-1.5 md:h-7">
-          <FileText className="size-4" />
-          Review prescription
-        </Button>
-      </DialogTrigger>
-      <DialogContent className="sm:max-w-lg">
-        <DialogHeader>
-          <DialogTitle>Prescription for {order.orderNumber}</DialogTitle>
-          <DialogDescription>
-            {order.items
-              .map((item) => `${item.productNameSnapshot} × ${item.quantity}`)
-              .join(", ")}
-          </DialogDescription>
-        </DialogHeader>
-        <PrescriptionPanel order={order} canReview onReviewed={() => setOpen(false)} />
-      </DialogContent>
-    </Dialog>
-  );
-}
-
-function UpdateStatusControl({ order }: { order: Order }) {
-  const updateStatus = useUpdateOrderStatus();
-  const options = nextStatusOptions(order);
-
-  // The backend blocks every move but cancelling until the prescription is checked.
-  if (order.prescriptionStatus === "pending_review") {
-    return <PrescriptionReviewDialog order={order} />;
-  }
-
-  if (options.length === 0) {
-    return <span className="text-xs text-muted-foreground">No further action</span>;
-  }
-
-  return (
-    <Select
-      disabled={updateStatus.isPending}
-      onValueChange={(value) =>
-        updateStatus.mutate({ id: order.id, payload: { status: value as OrderStatus } })
-      }
-    >
-      <SelectTrigger className="h-9 w-full md:h-7 md:w-44">
-        <SelectValue placeholder="Update status" />
-      </SelectTrigger>
-      <SelectContent>
-        {options.map((status) => (
-          <SelectItem key={status} value={status}>
-            {orderStatusLabel(status, order.store?.storeType)}
-          </SelectItem>
-        ))}
-      </SelectContent>
-    </Select>
-  );
-}
 
 interface SellerOrderTableProps {
   status?: OrderStatus;
+  channel?: OrderChannel;
+  search?: string;
   /** Narrows to one owned store; omitted, orders from every owned store are shown. */
   storeId?: string;
 }
 
 /** Orders for the seller's own store(s) — `GET /orders/seller/mine`, with mobile cards + desktop table. */
-export function SellerOrderTable({ status, storeId }: SellerOrderTableProps) {
+export function SellerOrderTable({ status, channel, search, storeId }: SellerOrderTableProps) {
   const [page, setPage] = useState(1);
-  // Reset pagination when the status filter changes. Adjusted during render
+  // Reset pagination when filters change. Adjusted during render
   // (the React-docs-sanctioned "storing information from props" pattern)
   // rather than in an effect, so the filtered page never flashes stale data.
-  const [prevStatus, setPrevStatus] = useState(status);
-  if (status !== prevStatus) {
-    setPrevStatus(status);
+  const filterKey = `${status ?? ""}|${channel ?? ""}|${search ?? ""}|${storeId ?? ""}`;
+  const [prevFilterKey, setPrevFilterKey] = useState(filterKey);
+  if (filterKey !== prevFilterKey) {
+    setPrevFilterKey(filterKey);
     setPage(1);
   }
 
-  const ordersQuery = useSellerOrders({ status, page, limit: 10, storeId });
+  const ordersQuery = useSellerOrders({
+    status,
+    channel,
+    search: search?.trim() || undefined,
+    page,
+    limit: 10,
+    storeId,
+  });
   const downloadInvoice = useDownloadInvoice();
   const orders = ordersQuery.data?.data ?? [];
   const meta = ordersQuery.data?.meta;
@@ -216,8 +125,18 @@ export function SellerOrderTable({ status, storeId }: SellerOrderTableProps) {
                 <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/70 pt-2 text-sm">
                   <div className="min-w-0">
                     <p className="truncate font-medium text-foreground">{customerName}</p>
+                    <p className="text-xs text-muted-foreground">
+                      {PAYMENT_METHOD_LABEL[order.paymentMethod] ?? order.paymentMethod} ·{" "}
+                      <span className="capitalize">{order.paymentStatus}</span>
+                    </p>
                     {customerPhone && (
-                      <p className="text-xs text-muted-foreground">{customerPhone}</p>
+                      <a
+                        href={`tel:${customerPhone}`}
+                        className="mt-0.5 inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
+                      >
+                        <Phone className="size-3" />
+                        {customerPhone}
+                      </a>
                     )}
                   </div>
                   {order.prescriptionStatus && order.prescriptionStatus !== "not_required" && (
@@ -228,7 +147,7 @@ export function SellerOrderTable({ status, storeId }: SellerOrderTableProps) {
                 </div>
 
                 <div className="flex flex-col gap-2 pt-1">
-                  <UpdateStatusControl order={order} />
+                  <OrderStatusControl order={order} />
                   <div className="grid grid-cols-2 gap-2">
                     <Button
                       type="button"
@@ -295,7 +214,13 @@ export function SellerOrderTable({ status, storeId }: SellerOrderTableProps) {
                       )}
                     </div>
                     {customerPhone && (
-                      <p className="text-xs text-muted-foreground">{customerPhone}</p>
+                      <a
+                        href={`tel:${customerPhone}`}
+                        className="mt-0.5 inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground hover:underline"
+                      >
+                        <Phone className="size-3" />
+                        {customerPhone}
+                      </a>
                     )}
                   </TableCell>
                   <TableCell className="text-right">{order.items.length}</TableCell>
@@ -313,7 +238,7 @@ export function SellerOrderTable({ status, storeId }: SellerOrderTableProps) {
                     </div>
                   </TableCell>
                   <TableCell>
-                    <UpdateStatusControl order={order} />
+                    <OrderStatusControl order={order} />
                   </TableCell>
                   <TableCell className="text-right">
                     <div className="flex items-center justify-end gap-2">

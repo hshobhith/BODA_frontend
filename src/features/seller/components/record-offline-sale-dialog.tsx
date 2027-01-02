@@ -220,7 +220,7 @@ export function RecordOfflineSaleDialog({ storeId, open, onOpenChange }: RecordO
         ) : (
           <form noValidate onSubmit={form.handleSubmit(onSubmit)} className="flex flex-col gap-4">
             <FieldGroup>
-              {products.length > 6 && (
+              {products.length > 3 && (
                 <div className="relative">
                   <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
                   <Input
@@ -338,9 +338,10 @@ export function RecordOfflineSaleDialog({ storeId, open, onOpenChange }: RecordO
                   <FieldLabel htmlFor="pos-guest-name">Customer name (optional)</FieldLabel>
                   <Input id="pos-guest-name" {...form.register("guestName")} />
                 </Field>
-                <Field>
+                <Field data-invalid={!!form.formState.errors.guestPhone}>
                   <FieldLabel htmlFor="pos-guest-phone">Customer phone (optional)</FieldLabel>
                   <Input id="pos-guest-phone" type="tel" placeholder="+919876543210" {...form.register("guestPhone")} />
+                  <FieldError errors={[form.formState.errors.guestPhone]} />
                 </Field>
               </div>
 

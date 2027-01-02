@@ -74,6 +74,7 @@ export interface StoreContactPhone {
 
 export interface Store {
   id: string;
+  sellerId?: string;
   name: string;
   slug: string;
   logoUrl?: string | null;

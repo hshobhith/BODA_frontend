@@ -187,7 +187,9 @@ function CheckoutContent() {
     <div className="mx-auto grid max-w-5xl gap-6 px-4 py-10 sm:px-6 lg:grid-cols-3 lg:px-8">
       <div className="flex flex-col gap-6 lg:col-span-2">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-foreground">Checkout</h1>
+          <h1 className="text-2xl font-semibold tracking-tight text-foreground">
+            {isServiceStore ? "Schedule booking" : "Checkout"}
+          </h1>
           <p className="text-sm text-muted-foreground">{storeQuery.data?.name}</p>
         </div>
 
@@ -383,10 +385,21 @@ function CheckoutContent() {
       <div className="lg:col-span-1">
         <Card>
           <CardHeader>
-            <CardTitle className="text-base">Order summary</CardTitle>
+            <CardTitle className="text-base">
+              {isServiceStore ? "Booking summary" : "Order summary"}
+            </CardTitle>
             <CardDescription>{storeItems.length} item(s) from {storeQuery.data?.name}</CardDescription>
           </CardHeader>
           <CardContent className="flex flex-col gap-2 text-sm">
+            {isServiceStore && scheduledDate && (
+              <div className="mb-1 rounded-md border border-border bg-muted/40 p-2.5 text-xs">
+                <p className="font-medium text-foreground">Appointment slot</p>
+                <p className="text-muted-foreground">
+                  {scheduledDate}
+                  {timeSlot.trim() ? ` · ${timeSlot.trim()}` : ""}
+                </p>
+              </div>
+            )}
             {storeItems.map((item) => (
               <div key={item.id} className="flex justify-between gap-2 text-muted-foreground">
                 <span>
@@ -407,7 +420,7 @@ function CheckoutContent() {
               </div>
               {effectiveFulfillmentType === "delivery" && (
                 <div className="flex justify-between text-muted-foreground">
-                  <span>Delivery fee</span>
+                  <span>{isServiceStore ? "Visit fee" : "Delivery fee"}</span>
                   <span className="text-foreground">
                     {deliveryFee === 0 ? "Free" : `₹${deliveryFee.toFixed(2)}`}
                   </span>
